@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>quantum-sign: try Ethereum’s post-quantum signature in your browser</title>
-    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it in your browser and against a verifier contract on five testnets, with the live cost of one check on Ethereum and three rollups. Plus an npm package to do the same in your app.">
+    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it in your browser and against a verifier contract on four testnets, with the live cost of one check on Ethereum and three rollups. Plus an npm package to do the same in your app.">
     <meta name="theme-color" content="#111418">
     <meta property="og:type" content="website">
     <meta property="og:title" content="quantum-sign: try Ethereum’s post-quantum signature">
@@ -101,7 +101,7 @@
         <div class="container onchain__grid">
           <div>
             <h2 id="onchain-head">A contract can check it too</h2>
-            <p class="onchain__lead">Five testnets: two for Ethereum, three rollups. Checking is a read-only call: no wallet, no gas.</p>
+            <p class="onchain__lead">Four testnets: Sepolia for Ethereum, and three rollups. Checking is a read-only call: no wallet, no gas.</p>
             <p class="reading measured">250<span class="reading__comma">,</span>000</p>
             <p class="reading__unit">gas, roughly, for an Ethereum transaction carrying one signature. The 5,646 bytes cost most of it, not the check.</p>
           </div>
@@ -113,11 +113,6 @@
                   <th scope="row"><a href="https://sepolia.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Sepolia<span class="visually-hidden">, the verifier on Etherscan</span></a></th>
                   <td><output class="chip" role="status">not checked</output></td>
                   <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on Sepolia</span></button></td>
-                </tr>
-                <tr data-chain="560048">
-                  <th scope="row"><a href="https://hoodi.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Hoodi<span class="visually-hidden">, the verifier on Etherscan</span></a></th>
-                  <td><output class="chip" role="status">not checked</output></td>
-                  <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on Hoodi</span></button></td>
                 </tr>
                 <tr data-chain="84532">
                   <th scope="row"><a href="https://sepolia.basescan.org/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Base Sepolia<span class="visually-hidden">, the verifier on Basescan</span></a></th>
@@ -136,7 +131,7 @@
                 </tr>
               </tbody>
             </table>
-            <p class="onchain__note">One address on all five, <span class="measured">0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c</span>, with bytecode matching, byte for byte, what <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies.</p>
+            <p class="onchain__note">One address on all four, <span class="measured">0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c</span>, with bytecode matching, byte for byte, what <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies.</p>
           </div>
         </div>
       </section>

@@ -53,26 +53,26 @@ async function deploy(rpcOpts: Parameters<typeof fakeRpc>[0], args: string[], en
 }
 
 test('refuses an RPC whose chain is not the network asked for', async () => {
-  const r = await deploy({ chainId: 11155111, verifier: RUNTIME }, ['hoodi']);
+  const r = await deploy({ chainId: 11155111, verifier: RUNTIME }, ['base-sepolia']);
   expect(r.out).not.toContain('already deployed');
-  expect(r.err).toMatch(/chain id 11155111.*hoodi.*560048/);
+  expect(r.err).toMatch(/chain id 11155111.*base-sepolia.*84532/);
   expect(r.status).toBe(1);
 }, 90_000);
 
 test('refuses a chain without the CREATE2 deployer', async () => {
-  const r = await deploy({ chainId: 560048, deployer: '0x' }, ['hoodi']);
+  const r = await deploy({ chainId: 84532, deployer: '0x' }, ['base-sepolia']);
   expect(r.err).toMatch(/CREATE2 deployer/);
   expect(r.status).toBe(1);
 }, 90_000);
 
 test('--broadcast without DEPLOYER_KEY fails instead of passing as a dry run', async () => {
-  const r = await deploy({ chainId: 560048 }, ['hoodi', '--broadcast']);
+  const r = await deploy({ chainId: 84532 }, ['base-sepolia', '--broadcast']);
   expect(r.err).toMatch(/DEPLOYER_KEY/);
   expect(r.status).toBe(1);
 }, 90_000);
 
 test('reports an existing audited deployment and checks it with a fresh signature', async () => {
-  const r = await deploy({ chainId: 560048, verifier: RUNTIME }, ['hoodi']);
+  const r = await deploy({ chainId: 11155111, verifier: RUNTIME }, ['sepolia']);
   expect(r.out).toContain('already deployed');
   expect(r.out).toContain('= true');
   expect(r.status).toBe(0);
@@ -86,6 +86,12 @@ test.each([
   const r = await deploy({ chainId, verifier: RUNTIME }, [network]);
   expect(r.out).toContain(`already deployed at 0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c on ${network}`);
   expect(r.status).toBe(0);
+}, 90_000);
+
+test('hoodi is no longer a deploy target', async () => {
+  const r = await deploy({ chainId: 560048, verifier: RUNTIME }, ['hoodi']);
+  expect(r.err).toMatch(/^usage: .*<sepolia\|base-sepolia\|op-sepolia\|arbitrum-sepolia>/);
+  expect(r.status).toBe(2);
 }, 90_000);
 
 test('address.mjs prints the verifier address when run directly', async () => {

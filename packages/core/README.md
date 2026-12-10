@@ -17,7 +17,7 @@ const signature = key.sign(message);      // 5,646 bytes
 
 await verify(key.publicKey, message, signature); // true
 
-// calldata for the audited on-chain verifier (Sepolia, Hoodi, Base Sepolia, OP Sepolia, Arbitrum Sepolia)
+// calldata for the audited on-chain verifier (Sepolia, Base Sepolia, OP Sepolia, Arbitrum Sepolia)
 const data = verifierCalldata(key.publicKey, message, signature);
 const to = VERIFIER_ADDRESSES[11155111];
 

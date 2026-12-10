@@ -93,7 +93,8 @@ test('the L2 testnets are listed and report a missing verifier plainly', async (
   });
   await page.goto('/');
   await expect(page.locator('#local-result')).toHaveText('valid', { timeout: 20_000 });
-  for (const name of ['Sepolia', 'Hoodi', 'Base Sepolia', 'OP Sepolia', 'Arbitrum Sepolia']) {
+  await expect(page.getByRole('button', { name: 'Check on Hoodi' })).toHaveCount(0);
+  for (const name of ['Sepolia', 'Base Sepolia', 'OP Sepolia', 'Arbitrum Sepolia']) {
     await expect(page.getByRole('button', { name: `Check on ${name}`, exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: 'Check on Base Sepolia' }).click();

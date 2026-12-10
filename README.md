@@ -56,12 +56,11 @@ const { data } = await client.call({
 
 ## The verifier
 
-`0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c` on five testnets, the same address on each through the CREATE2 deployer at `0x4e59b448…4956C` with salt 0:
+`0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c` on four testnets, the same address on each through the CREATE2 deployer at `0x4e59b448…4956C` with salt 0:
 
 | Network | Chain id | `deploy.mjs` name |
 |---|---|---|
 | Sepolia | 11155111 | `sepolia` |
-| Hoodi | 560048 | `hoodi` |
 | Base Sepolia | 84532 | `base-sepolia` |
 | OP Sepolia | 11155420 | `op-sepolia` |
 | Arbitrum Sepolia | 421614 | `arbitrum-sepolia` |

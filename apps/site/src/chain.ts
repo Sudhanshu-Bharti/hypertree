@@ -3,7 +3,6 @@ import { VERIFIER_ADDRESSES } from '@quantum-sign/core';
 
 export const NETWORKS = {
   11155111: { name: 'Sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com' },
-  560048: { name: 'Hoodi', rpc: 'https://ethereum-hoodi-rpc.publicnode.com' },
   84532: { name: 'Base Sepolia', rpc: 'https://base-sepolia-rpc.publicnode.com' },
   11155420: { name: 'OP Sepolia', rpc: 'https://optimism-sepolia-rpc.publicnode.com' },
   421614: { name: 'Arbitrum Sepolia', rpc: 'https://arbitrum-sepolia-rpc.publicnode.com' },
