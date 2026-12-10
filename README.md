@@ -67,13 +67,16 @@ const { data } = await client.call({
 
 The deployed runtime is byte-for-byte the artifact that [lfglabs-dev/lean-sphincs-audit](https://github.com/lfglabs-dev/lean-sphincs-audit) formally verifies against the Lean spec. `scripts/verifier/build.mjs` rebuilds it from source (solc 0.8.33, via-IR, 1,000,000 runs, cancun) and refuses to continue on any difference. Provenance is in [`contracts/audited/SOURCES.md`](contracts/audited/SOURCES.md).
 
+Each deployment is verified on [Sourcify](https://repo.sourcify.dev/11155111/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c) as an exact match, runtime and creation bytecode, metadata included.
+
 ```sh
-node scripts/verifier/deploy.mjs base-sepolia   # dry run: reports whether the verifier is there
+node scripts/verifier/deploy.mjs base-sepolia            # dry run: reports whether the verifier is there
+node scripts/verifier/sourcify.mjs 84532 <deploy tx hash>  # submits the audited source to Sourcify
 ```
 
 ### What a check costs
 
-The check itself runs about 81,800 gas. A transaction also pays for its calldata, and a signature's 5,860 bytes of calldata put it on [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623)'s floor: about 250,000 gas on Ethereum whatever the verifier does. Rollups charge for those bytes at a fraction of Ethereum's price, so the same check costs one to two orders of magnitude less there. The playground prices one check live on Ethereum, Base, OP Mainnet and Arbitrum One, counting rollups at the same gas plus their own data fee.
+The check itself runs about 81,800 gas. A transaction also pays for its calldata, and a signature's 5,860 bytes of calldata put it on [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623)'s floor: about 250,000 gas on Ethereum whatever the verifier does (253,575 measured on mainnet for one signature). Sepolia already runs a later fork with a higher calldata floor: the same check costs 394,303 gas there. Rollups charge for those bytes at a fraction of Ethereum's price, so the same check costs one to two orders of magnitude less there. The playground prices one check live on Ethereum, Base, OP Mainnet and Arbitrum One, counting rollups at the same gas plus their own data fee.
 
 ## What is tested
 
