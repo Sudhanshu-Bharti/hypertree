@@ -80,7 +80,7 @@ The check itself runs about 81,800 gas. A transaction also pays for its calldata
 
 ## Post-quantum account
 
-[`contracts/account/QsAccount.sol`](contracts/account/QsAccount.sol) is an ERC-4337 v0.7 account whose only owner is a leanSPHINCS public key. `validateUserOp` passes the signature to the verifier above and moves nothing unless it checks out. A wrong or wrong-length signature returns "invalid" without reverting, so bundlers can estimate gas with a stub. The key's two halves are immutables, so validation reads no storage.
+[`contracts/account/QsAccount.sol`](contracts/account/QsAccount.sol) is an ERC-4337 v0.7 account whose only owner is a leanSPHINCS public key. `validateUserOp` passes the signature to the verifier above and moves nothing unless it checks out. A wrong or wrong-length signature returns "invalid" without reverting, so a bundler can simulate an operation with a stub signature. A stub stops the verifier at its first failed check, though, so the bundler's validation estimate comes out too low: pin `ACCOUNT_GAS` instead, the measured limit with over 35% to spare (150,000 gas, or 800,000 when the operation also deploys the account). The key's two halves are immutables, so validation reads no storage.
 
 What the key signs is 36 bytes: the EntryPoint's `userOpHash`, then the tag `QSA1`.
 

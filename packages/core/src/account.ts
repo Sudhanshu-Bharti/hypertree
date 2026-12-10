@@ -22,3 +22,12 @@ export const ACCOUNT_ADDRESSES = {
   factory: '0xfB0630870D8b63aFCf2AcBa5f82415eF27314F69',
   token: '0x890b10C91Ef7c4c258905F4EDfdC55ccFCEeC8d1',
 } as const;
+
+/**
+ * verificationGasLimit for an operation from this account. Measured through EntryPoint v0.7 with real signatures
+ * (test/account-handleops.test.ts): a later send needed 92,509 to 101,210, one that also deploys the account 591,376 to
+ * 591,859. The spread is the verifier's, which depends on the signed hash and is bounded by PARAMS.verifyGasMax. Pinned
+ * with over 35% to spare, because a bundler estimates from a stub signature, and a stub stops the verifier at its first
+ * failed check. EntryPoint v0.7 does not charge for unused verification gas.
+ */
+export const ACCOUNT_GAS = { verification: 150_000n, verificationDeploy: 800_000n } as const;

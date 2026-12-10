@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, expect, test } from 'vitest';
 import { decodeFunctionResult, encodeFunctionData, getAddress, hexToString, parseAbi, toHex, type Hex } from 'viem';
 import { entryPoint07Abi, getUserOperationHash, toPackedUserOperation, type UserOperation } from 'viem/account-abstraction';
-import { ACCOUNT_ADDRESSES, ENTRYPOINT_V07, generateKey, userOpMessage, type Key } from '../src/index.js';
+import { ACCOUNT_ADDRESSES, ACCOUNT_GAS, ENTRYPOINT_V07, generateKey, userOpMessage, type Key } from '../src/index.js';
 import { buildAccount } from '../../../scripts/account/build.mjs';
 import { chain } from './chain.js';
 
@@ -18,7 +18,8 @@ const BENEFICIARY = '0x0000000000000000000000000000000000beef00';
 const CHAIN_ID = 1; // the in-process EVM runs as chain id 1
 
 let c: Awaited<ReturnType<typeof chain>>;
-let key: Key, account: Hex, P: Hex, root: Hex;
+type Owner = { key: Key; account: Hex; P: Hex; root: Hex };
+let me: Owner;
 const words = (pk: Uint8Array) => {
   const w = (b: Uint8Array) => toHex(Uint8Array.from({ length: 32 }, (_, i) => b[i] ?? 0));
   return [w(pk.subarray(0, 18)), w(pk.subarray(18))] as const;
@@ -36,14 +37,20 @@ beforeAll(async () => {
   const built = buildAccount();
   expect(getAddress(await c.create2(built.factory.initcode))).toBe(ACCOUNT_ADDRESSES.factory);
   expect(getAddress(await c.create2(built.token.initcode))).toBe(ACCOUNT_ADDRESSES.token);
-  key = await generateKey();
-  [P, root] = words(key.publicKey);
-  const predicted = await c.call(ACCOUNT_ADDRESSES.factory, encodeFunctionData({ abi: FACTORY, functionName: 'getAddress', args: [P, root] }));
-  account = decodeFunctionResult({ abi: FACTORY, functionName: 'getAddress', data: predicted.ret });
-  await c.fund(account, E18); // no paymaster here: the account prefunds its own gas
+  me = await owner();
 }, 180_000);
 
-async function userOp(nonce: bigint, deploy: boolean): Promise<UserOperation<'0.7'>> {
+/** A fresh key and its (not yet deployed) account, funded: no paymaster here, the account prefunds its own gas. */
+async function owner(): Promise<Owner> {
+  const key = await generateKey();
+  const [P, root] = words(key.publicKey);
+  const predicted = await c.call(ACCOUNT_ADDRESSES.factory, encodeFunctionData({ abi: FACTORY, functionName: 'getAddress', args: [P, root] }));
+  const account = decodeFunctionResult({ abi: FACTORY, functionName: 'getAddress', data: predicted.ret });
+  await c.fund(account, E18);
+  return { key, account, P, root };
+}
+
+async function userOp(nonce: bigint, deploy: boolean, verificationGasLimit = 2_000_000n, { key, account, P, root } = me): Promise<UserOperation<'0.7'>> {
   const calls = [
     { to: ACCOUNT_ADDRESSES.token, value: 0n, data: encodeFunctionData({ abi: TOKEN, functionName: 'mint', args: [account, 100n * E18] }) },
     { to: ACCOUNT_ADDRESSES.token, value: 0n, data: encodeFunctionData({ abi: TOKEN, functionName: 'transfer', args: [SINK, 10n * E18] }) },
@@ -54,7 +61,7 @@ async function userOp(nonce: bigint, deploy: boolean): Promise<UserOperation<'0.
     ...(deploy ? { factory: ACCOUNT_ADDRESSES.factory, factoryData: encodeFunctionData({ abi: FACTORY, functionName: 'createAccount', args: [P, root] }) } : {}),
     callData: encodeFunctionData({ abi: ACCOUNT, functionName: 'executeBatch', args: [calls] }),
     callGasLimit: 300_000n,
-    verificationGasLimit: 2_000_000n,
+    verificationGasLimit,
     preVerificationGas: 100_000n,
     maxFeePerGas: 1_000_000_000n,
     maxPriorityFeePerGas: 1_000_000_000n,
@@ -67,6 +74,17 @@ async function userOp(nonce: bigint, deploy: boolean): Promise<UserOperation<'0.
 }
 const handleOps = (op: UserOperation<'0.7'>) =>
   c.call(ENTRYPOINT_V07, encodeFunctionData({ abi: entryPoint07Abi, functionName: 'handleOps', args: [[toPackedUserOperation(op)], BENEFICIARY] }));
+const included = async (op: UserOperation<'0.7'>) => (await handleOps(op)).ok;
+/** The smallest verificationGasLimit at which this signed operation goes through, found without committing it. */
+async function leastVerificationGas(who: Owner, nonce: bigint, deploy: boolean): Promise<bigint> {
+  let [lo, hi] = [20_000n, 2_000_000n];
+  while (hi - lo > 500n) {
+    const mid = (lo + hi) / 2n;
+    if (await c.trial(async () => included(await userOp(nonce, deploy, mid, who)))) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
 const qdemo = async (a: Hex) => BigInt((await c.call(ACCOUNT_ADDRESSES.token, encodeFunctionData({ abi: TOKEN, functionName: 'balanceOf', args: [a] }))).ret);
 
 test('a tampered signature is refused by the EntryPoint with AA24', async () => {
@@ -75,14 +93,14 @@ test('a tampered signature is refused by the EntryPoint with AA24', async () => 
   const r = await handleOps({ ...op, signature: bad });
   expect(r.ok).toBe(false);
   expect(hexToString(r.ret)).toContain('AA24 signature error');
-  expect(await c.code(account)).toBe('0x');
+  expect(await c.code(me.account)).toBe('0x');
 });
 
 test('a signed batched operation deploys the account, mints and transfers', async () => {
   const r = await handleOps(await userOp(0n, true));
   expect(r.error).toBeUndefined();
-  expect((await c.code(account)).length).toBeGreaterThan(2);
-  expect(await qdemo(account)).toBe(90n * E18);
+  expect((await c.code(me.account)).length).toBeGreaterThan(2);
+  expect(await qdemo(me.account)).toBe(90n * E18);
   expect(await qdemo(SINK)).toBe(10n * E18);
   console.log(`handleOps, first send (deploy + mint + transfer): ${r.gas} execution gas`);
 });
@@ -93,3 +111,19 @@ test('the second operation, without deployment, moves more', async () => {
   expect(await qdemo(SINK)).toBe(20n * E18);
   console.log(`handleOps, later send (mint + transfer): ${r.gas} execution gas`);
 });
+
+// A bundler estimates from a stub signature, which stops the verifier at its first failed check, so its estimate is
+// too low. The playground pins ACCOUNT_GAS instead; these limits must carry a real signature with room to spare.
+test('the pinned verification gas carries a real signature, with and without deployment, with 20% to spare', async () => {
+  for (let i = 0; i < 8; i++) {
+    const who = await owner();
+    const deploy = await leastVerificationGas(who, 0n, true);
+    console.log(`least verificationGasLimit, first send: ${deploy}`);
+    expect(deploy * 12n / 10n).toBeLessThanOrEqual(ACCOUNT_GAS.verificationDeploy);
+    expect(await included(await userOp(0n, true, ACCOUNT_GAS.verificationDeploy, who))).toBe(true);
+    const later = await leastVerificationGas(who, 1n, false);
+    console.log(`least verificationGasLimit, later send: ${later}`);
+    expect(later * 12n / 10n).toBeLessThanOrEqual(ACCOUNT_GAS.verification);
+    expect(await included(await userOp(1n, false, ACCOUNT_GAS.verification, who))).toBe(true);
+  }
+}, 600_000);

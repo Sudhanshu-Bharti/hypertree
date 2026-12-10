@@ -31,6 +31,15 @@ export async function chain() {
     call,
     putCode,
     code: async (a: string) => bytesToHex(await sm.getCode(at(a))),
+    /** Runs work, then rolls every state change back: for probing without committing. */
+    async trial<T>(work: () => Promise<T>): Promise<T> {
+      await sm.checkpoint();
+      try {
+        return await work();
+      } finally {
+        await sm.revert();
+      }
+    },
     balance: async (a: string) => (await sm.getAccount(at(a)))?.balance ?? 0n,
     async fund(a: string, wei: bigint) {
       const acc = (await sm.getAccount(at(a))) ?? new Account();

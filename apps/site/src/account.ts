@@ -2,7 +2,7 @@
 // only owner is the playground's leanSPHINCS key. Pimlico bundles the operation and its paymaster pays the gas.
 import { createPublicClient, defineChain, encodeFunctionData, HttpRequestError, http, isAddress, parseAbi, TimeoutError, toHex, type Hex } from 'viem';
 import { createBundlerClient, createPaymasterClient, entryPoint07Abi, getUserOperationHash, toSmartAccount } from 'viem/account-abstraction';
-import { ACCOUNT_ADDRESSES, ENTRYPOINT_V07, PARAMS, userOpMessage } from '@quantum-sign/core';
+import { ACCOUNT_ADDRESSES, ACCOUNT_GAS, ENTRYPOINT_V07, PARAMS, userOpMessage } from '@quantum-sign/core';
 import { baseMainnetUsd } from './price';
 
 const baseSepolia = defineChain({
@@ -44,6 +44,8 @@ function explain(e: unknown): string {
   return detail(e);
 }
 
+const short = (hash: Hex) => `${hash.slice(0, 10)}…${hash.slice(-4)}`;
+
 type Deps = { signRaw(message: Uint8Array): Promise<Uint8Array>; publicKey(): Uint8Array | undefined };
 
 export function mountAccount(root: HTMLElement, deps: Deps) {
@@ -82,8 +84,14 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
       getFactoryArgs: async () => ({ factory: ACCOUNT_ADDRESSES.factory, factoryData: encodeFunctionData({ abi: FACTORY_ABI, functionName: 'createAccount', args: [P, rootWord] }) }),
       encodeCalls: async (calls) =>
         encodeFunctionData({ abi: ACCOUNT_ABI, functionName: 'executeBatch', args: [calls.map((c) => ({ to: c.to, value: c.value ?? 0n, data: c.data ?? '0x' }))] }),
-      // Right length, wrong content: the account answers "invalid" without reverting, so gas can be estimated.
-      getStubSignature: async () => toHex(new Uint8Array(PARAMS.signatureBytes)),
+      // Right length, random bytes: the account answers "invalid" without reverting, and calldata gas and the L1 fee are
+      // estimated as for a real signature (zero bytes would price far lower).
+      getStubSignature: async () => toHex(crypto.getRandomValues(new Uint8Array(PARAMS.signatureBytes))),
+      // The stub stops the verifier at its first failed check, so the bundler's validation estimate is too low: pin the
+      // measured limit instead. It is set before the paymaster signs the operation.
+      userOperation: {
+        estimateGas: async (op) => ({ verificationGasLimit: op.factory ? ACCOUNT_GAS.verificationDeploy : ACCOUNT_GAS.verification }),
+      },
       async signUserOperation(op) {
         const hash = getUserOperationHash({ userOperation: { ...op, sender }, entryPointAddress: ENTRYPOINT_V07, entryPointVersion: '0.7', chainId: baseSepolia.id });
         const signature = toHex(await deps.signRaw(userOpMessage(hash)));
@@ -123,6 +131,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
     if (!pimlico || !publicKey) return;
     const mine = generation;
     const live = () => mine === generation;
+    let sent: Hex | undefined; // once the bundler has the operation, a later failure must not read as "never sent"
     button.disabled = true;
     result.hidden = true;
     setStatus('signing…', 'cool');
@@ -154,15 +163,15 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
         { to: ACCOUNT_ADDRESSES.token, data: encodeFunctionData({ abi: TOKEN_ABI, functionName: 'mint', args: [account.address, 100n * E18] }) },
         { to: ACCOUNT_ADDRESSES.token, data: encodeFunctionData({ abi: TOKEN_ABI, functionName: 'transfer', args: [to, 10n * E18] }) },
       ];
-      const hash = await bundler.sendUserOperation({ calls });
+      sent = await bundler.sendUserOperation({ calls });
       if (!live()) return;
-      const receipt = await bundler.waitForUserOperationReceipt({ hash, timeout: 60_000 });
+      const receipt = await bundler.waitForUserOperationReceipt({ hash: sent, timeout: 60_000 });
       if (!live()) return;
       if (!receipt.success) return setStatus(`reverted: ${receipt.reason ?? 'no reason given'}`, 'bad');
       const { transactionHash, gasUsed, blockNumber } = receipt.receipt;
       setStatus(`included in block ${blockNumber.toLocaleString('en-US')}`, 'ok');
       tx.href = `${EXPLORER}/tx/${transactionHash}`;
-      tx.textContent = `${transactionHash.slice(0, 10)}…${transactionHash.slice(-4)}`;
+      tx.textContent = short(transactionHash);
       gas.value = gasUsed.toLocaleString('en-US');
       cost.value = 'pricing…';
       result.hidden = false;
@@ -171,8 +180,9 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
       if (live()) cost.value = `about ${usd}`;
     } catch (e) {
       if (!live()) return;
-      if (result.hidden) setStatus(explain(e), 'bad');
-      else cost.value = 'couldn’t price';
+      if (!result.hidden) cost.value = 'couldn’t price';
+      else if (sent) setStatus(`sent as ${short(sent)}; couldn’t confirm it yet`, 'cool');
+      else setStatus(explain(e), 'bad');
     } finally {
       if (live()) button.disabled = !pimlico;
     }

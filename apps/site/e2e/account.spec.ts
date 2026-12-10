@@ -1,6 +1,6 @@
 // The post-quantum account section, with Pimlico (bundler + paymaster), Base Sepolia and the price sources mocked.
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { generateKey, userOpMessage, verify } from '@quantum-sign/core';
+import { ACCOUNT_GAS, generateKey, userOpMessage, verify } from '@quantum-sign/core';
 import { hexToBytes } from 'viem';
 import { formatUserOperation, getUserOperationHash } from 'viem/account-abstraction';
 
@@ -86,7 +86,7 @@ test('the account address comes from the factory for this page’s key', async (
 });
 
 test('Send signs, sends a sponsored operation that deploys the account, and shows the result', async ({ page }) => {
-  const { sent } = await mock(page);
+  const { sent, calls } = await mock(page);
   await ready(page);
   await send(page).click();
   await expect(page.locator('#account-status')).toHaveText('included in block 4,660', { timeout: 30_000 });
@@ -97,6 +97,12 @@ test('Send signs, sends a sponsored operation that deploys the account, and show
   expect(sent[0].factory).toBeTruthy();
   expect(String(sent[0].signature).length).toBe(2 + 5646 * 2);
   expect(sent[0].paymasterData).toBe('0x1234');
+  // A stub stops the verifier early, so the bundler's estimate (1.5M here) is not used: the measured limit is pinned.
+  expect(BigInt(sent[0].verificationGasLimit as string)).toBe(ACCOUNT_GAS.verificationDeploy);
+  // The stub's bytes look like a signature's, so calldata gas and the L1 fee are estimated at their real size.
+  const stub = Buffer.from(String((calls.find((c) => c.method === 'eth_estimateUserOperationGas')!.params[0] as { signature: string }).signature).slice(2), 'hex');
+  expect(stub.length).toBe(5646);
+  expect(stub.filter((b) => b === 0).length).toBeLessThan(5646 / 50);
   // The signature covers this exact operation, paymaster data included, on Base Sepolia.
   const op = formatUserOperation(sent[0] as never);
   const hash = getUserOperationHash({ userOperation: op, entryPointAddress: '0x0000000071727De22E5E9d8BAf0edAc6f37da032', entryPointVersion: '0.7', chainId: 84532 });
@@ -111,6 +117,7 @@ test('second send skips deployment', async ({ page }) => {
   await send(page).click();
   await expect(page.locator('#account-status')).toHaveText(/included/, { timeout: 30_000 });
   expect(sent[0].factory ?? null).toBeNull();
+  expect(BigInt(sent[0].verificationGasLimit as string)).toBe(ACCOUNT_GAS.verification);
 });
 
 test('a send for an older key is dropped', async ({ page }) => {
@@ -154,6 +161,14 @@ test('an unreachable bundler is reported within 30 s', async ({ page }) => {
   await ready(page);
   await send(page).click();
   await expect(page.locator('#account-status')).toHaveText('couldn’t reach Pimlico. Try again shortly.', { timeout: 30_000 });
+  await expect(send(page)).toBeEnabled();
+});
+
+test('a connection lost after sending says the operation was sent, not that it never arrived', async ({ page }) => {
+  await mock(page, { bundler: (m) => (m === 'eth_getUserOperationReceipt' ? 'abort' : undefined) });
+  await ready(page);
+  await send(page).click();
+  await expect(page.locator('#account-status')).toHaveText(`sent as ${OP_HASH.slice(0, 10)}…${OP_HASH.slice(-4)}; couldn’t confirm it yet`, { timeout: 30_000 });
   await expect(send(page)).toBeEnabled();
 });
 
