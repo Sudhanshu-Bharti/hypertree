@@ -14,7 +14,13 @@ export default defineConfig({
     { name: 'account', testMatch: /account\.spec/, use: { baseURL: `http://localhost:${keyedPort}`, ...devices['Desktop Chrome'] } },
   ],
   webServer: [
-    { command: `pnpm exec vite --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: reuse, timeout: 120_000 },
+    {
+      command: `pnpm exec vite --port ${port} --strictPort --bypass-lock`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: reuse,
+      timeout: 120_000,
+      env: { VITE_PIMLICO_API_KEY: '' }, // beats a real key in .env.local: Vite ranks process env above .env files
+    },
     {
       command: `pnpm exec vite --port ${keyedPort} --strictPort --bypass-lock`,
       url: `http://localhost:${keyedPort}`,
