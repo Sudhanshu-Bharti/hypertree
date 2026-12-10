@@ -2,3 +2,5 @@ node_modules/
 wasm/target/
 pkg/
 pkg-node/
+docs/
+RESEARCH.md
