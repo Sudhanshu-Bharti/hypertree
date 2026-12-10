@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/wasm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:wasm
+      - run: cargo test --manifest-path crates/wasm/Cargo.toml
+      - run: pnpm --filter @quantum-sign/core build
+      - run: pnpm --filter @quantum-sign/site exec playwright install --with-deps chromium
+      # core: upstream vectors, audited-bytecode reproduction, EVM verification; site: Playwright e2e
+      - run: pnpm -r test
