@@ -52,6 +52,16 @@ async function usdPerEth(): Promise<number> {
   return Number(answer) / 1e8;
 }
 
+/** What `gas` and a transaction of `txBytes` would cost on Base mainnet right now, in dollars (formatted). */
+export async function baseMainnetUsd(gas: bigint, txBytes: number): Promise<string> {
+  const c = client('base');
+  const [gasPrice, l1Fee, rate] = await within(
+    10_000,
+    Promise.all([c.getGasPrice(), c.readContract({ address: ORACLE, abi: ABI, functionName: 'getL1FeeUpperBound', args: [BigInt(txBytes)] }), usdPerEth()]),
+  );
+  return fmtUsd((Number(gas * gasPrice + l1Fee) / 1e18) * rate);
+}
+
 const sig2 = new Intl.NumberFormat('en-US', { minimumSignificantDigits: 2, maximumSignificantDigits: 2 });
 const cents = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtUsd = (v: number) => `$${v >= 0.1 ? cents.format(v) : sig2.format(v)}`;
