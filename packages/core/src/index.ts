@@ -5,7 +5,7 @@ import { load } from './wasm.js';
 export { PARAMS } from './params.js';
 export { messageFromText, verifierCalldata } from './encoding.js';
 export { VERIFIER_ABI, VERIFIER_ADDRESSES } from './verifier.js';
-export { ENTRYPOINT_V07, userOpMessage } from './account.js';
+export { ACCOUNT_ADDRESSES, ENTRYPOINT_V07, userOpMessage } from './account.js';
 
 export interface Key {
   /** 36 bytes: the 18-byte public seed P, then the 18-byte root. */

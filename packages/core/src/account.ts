@@ -16,3 +16,9 @@ export function userOpMessage(userOpHash: Uint8Array | `0x${string}`): Uint8Arra
   m.set(TAG, 32);
   return m;
 }
+
+/** Where the account factory and the qDEMO token land through the CREATE2 deployer (salt 0), on every chain. */
+export const ACCOUNT_ADDRESSES = {
+  factory: '0xfB0630870D8b63aFCf2AcBa5f82415eF27314F69',
+  token: '0x890b10C91Ef7c4c258905F4EDfdC55ccFCEeC8d1',
+} as const;
