@@ -11,7 +11,7 @@ export type ChainId = keyof typeof NETWORKS;
 export type OnchainResult = 'valid' | 'invalid' | 'not-deployed' | 'unreachable';
 
 /** Asks the deployed verifier through a read-only eth_call: no wallet, no gas. Never throws. */
-export async function onchainVerify(chainId: ChainId, calldata: `0x${string}`, { timeoutMs = 10_000 } = {}): Promise<OnchainResult> {
+export async function onchainVerify(chainId: ChainId, calldata: `0x${string}`, { timeoutMs = 8_000 } = {}): Promise<OnchainResult> {
   const net = NETWORKS[chainId];
   const to = VERIFIER_ADDRESSES[chainId];
   if (!to) return 'not-deployed';

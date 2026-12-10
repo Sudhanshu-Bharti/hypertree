@@ -9,3 +9,5 @@ __pycache__/
 .hallmark/
 test-results/
 playwright-report/
+.env
+.env.*

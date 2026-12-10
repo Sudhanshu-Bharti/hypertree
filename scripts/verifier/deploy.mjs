@@ -19,6 +19,10 @@ if (!target) {
   process.exit(2);
 }
 const broadcast = flag === '--broadcast';
+if (broadcast && !process.env.DEPLOYER_KEY) {
+  console.error('--broadcast needs DEPLOYER_KEY (a throwaway key funded on this network)');
+  process.exit(1);
+}
 const transport = http(process.env.RPC_URL || target.rpc);
 const client = createPublicClient({ chain: target.chain, transport });
 const rpcChainId = await client.getChainId();
@@ -32,7 +36,9 @@ const address = verifierAddress();
 const runtimeHex = bytesToHex(runtime);
 
 async function checkWithSignature() {
-  const core = await import('../../packages/core/dist/index.js');
+  const core = await import('../../packages/core/dist/index.js').catch(() => {
+    throw new Error('packages/core is not built: run pnpm build:wasm && pnpm --filter @quantum-sign/core build');
+  });
   const key = await core.generateKey();
   const m = core.messageFromText(`deploy check ${new Date().toISOString()}`);
   const data = core.verifierCalldata(key.publicKey, m, key.sign(m));
@@ -52,6 +58,11 @@ if (code && code !== '0x') {
   process.exit(0);
 }
 
+const deployerCode = await client.getCode({ address: CREATE2_DEPLOYER });
+if (!deployerCode || deployerCode === '0x') {
+  console.error(`no CREATE2 deployer at ${CREATE2_DEPLOYER} on ${network}: nothing sent`);
+  process.exit(1);
+}
 const data = concat([SALT, bytesToHex(initcode)]);
 console.log(`network ${network}, predicted address ${address}`);
 if (!process.env.DEPLOYER_KEY) {

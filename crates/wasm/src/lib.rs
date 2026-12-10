@@ -40,3 +40,47 @@ pub fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     };
     VerifyingKey::from_bytes(&pk).verify(&m, &sig).is_ok()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Upstream vector 0 (vectors/upstream-1758c48.json): seed 00×32.
+    const PK0: &str = "bfa620a555fbb192a36d609f2004d659b720b63e4d20df2634c6115701c4ffffa4897b29";
+
+    fn hex(bytes: &[u8]) -> String {
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    fn signer(seed: [u8; 32]) -> Signer {
+        match Signer::new(&seed) {
+            Ok(s) => s,
+            Err(_) => panic!("a 32-byte seed is accepted"),
+        }
+    }
+
+    #[test]
+    fn public_key_matches_upstream_vector() {
+        assert_eq!(hex(&signer([0; 32]).public_key()), PK0);
+    }
+
+    #[test]
+    fn signs_and_verifies_and_rejects_bad_input() {
+        let s = signer([7; 32]);
+        let pk = s.public_key();
+        let m = [42u8; MESSAGE_LEN];
+        let sig = match s.sign(&m) {
+            Ok(sig) => sig,
+            Err(_) => panic!("a 36-byte message signs"),
+        };
+        assert_eq!(sig.len(), SIGNATURE_LEN);
+        assert!(verify(&pk, &m, &sig));
+        let mut tampered = sig.clone();
+        tampered[100] ^= 1;
+        assert!(!verify(&pk, &m, &tampered));
+        assert!(!verify(&pk[1..], &m, &sig));
+        assert!(!verify(&pk, &m[1..], &sig));
+        assert!(!verify(&pk, &m, &sig[1..]));
+        assert_eq!(signature_limit(), 340_000);
+    }
+}

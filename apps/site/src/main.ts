@@ -5,16 +5,32 @@ import type { Request, Response } from './worker';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-const ms = (n: number) => `${Math.round(n).toLocaleString('en-US')} ms`;
+const ms = (n: number) => `${Math.round(n).toLocaleString('en-US')} ms`;
+const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+type Reply<T extends Response['type']> = Extract<Response, { type: T }>;
+type Ask = Request extends infer R ? (R extends unknown ? Omit<R, 'id'> : never) : never;
 
 const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 let nextId = 0;
-const pending = new Map<number, (r: Response) => void>();
-worker.onmessage = ({ data }: MessageEvent<Response>) => pending.get(data.id)?.(data);
-function ask(req: Request extends infer R ? (R extends unknown ? Omit<R, 'id'> : never) : never): Promise<Response> {
+const pending = new Map<number, { resolve: (r: Response) => void; reject: (e: Error) => void }>();
+worker.onmessage = ({ data }: MessageEvent<Response>) => {
+  const p = pending.get(data.id);
+  pending.delete(data.id);
+  if (data.type === 'error') p?.reject(new Error(data.message));
+  else p?.resolve(data);
+};
+// A worker that fails to load or crashes fails every open request, so no button waits forever.
+worker.onerror = (e) => {
+  e.preventDefault();
+  for (const p of pending.values()) p.reject(new Error('the signing worker stopped'));
+  pending.clear();
+};
+
+function ask<T extends Ask['type']>(req: Extract<Ask, { type: T }>): Promise<Reply<T>> {
   const id = ++nextId;
-  return new Promise((resolve) => {
-    pending.set(id, (r) => (pending.delete(id), resolve(r)));
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve: resolve as (r: Response) => void, reject });
     worker.postMessage({ ...req, id });
   });
 }
@@ -22,7 +38,8 @@ function ask(req: Request extends infer R ? (R extends unknown ? Omit<R, 'id'> :
 const map = mountMap($('#map'), $<HTMLOutputElement>('#readout'));
 const state: { publicKey?: Uint8Array; message?: Uint8Array; signature?: Uint8Array } = {};
 
-function setChip(el: HTMLOutputElement, text: string, tone: 'ok' | 'bad' | 'cool' | 'idle') {
+type Tone = 'ok' | 'bad' | 'cool' | 'idle';
+function setChip(el: HTMLOutputElement, text: string, tone: Tone) {
   el.value = text;
   el.dataset.tone = tone;
 }
@@ -43,59 +60,78 @@ async function busy<T>(btn: HTMLButtonElement, work: () => Promise<T>): Promise<
   }
 }
 
-async function keygen(btn: HTMLButtonElement) {
-  const r = await busy(btn, () => ask({ type: 'keygen' }));
-  if (r.type !== 'keygen') return;
-  Object.assign(state, { publicKey: r.publicKey, message: undefined, signature: undefined });
-  $<HTMLOutputElement>('#pk').value = hex(r.publicKey);
-  $<HTMLOutputElement>('#keygen-ms').value = ms(r.ms);
+async function keygen(btn: HTMLButtonElement): Promise<boolean> {
+  Object.assign(state, { publicKey: undefined, message: undefined, signature: undefined });
   $<HTMLOutputElement>('#seed').value = '';
   $<HTMLOutputElement>('#sig-size').value = 'not yet';
   $<HTMLOutputElement>('#sign-ms').value = 'not yet';
   map.setSignature(null);
   resetChecks();
+  try {
+    const r = await busy(btn, () => ask({ type: 'keygen' }));
+    state.publicKey = r.publicKey;
+    $<HTMLOutputElement>('#pk').value = hex(r.publicKey);
+    $<HTMLOutputElement>('#keygen-ms').value = ms(r.ms);
+    return true;
+  } catch (e) {
+    $<HTMLOutputElement>('#pk').value = `couldn’t make a key: ${reason(e)}`;
+    $<HTMLOutputElement>('#keygen-ms').value = 'not yet';
+    return false;
+  }
 }
 
 async function sign(btn: HTMLButtonElement) {
-  if (!state.publicKey) await keygen($('[data-action="keygen"]'));
-  const r = await busy(btn, () => ask({ type: 'sign', text: $<HTMLInputElement>('#text').value }));
-  if (r.type !== 'sign') return;
-  Object.assign(state, { message: r.message, signature: r.signature });
-  $<HTMLOutputElement>('#sig-size').value = `${r.signature.length.toLocaleString('en-US')} B`;
-  $<HTMLOutputElement>('#sign-ms').value = ms(r.ms);
-  $('#map-msg').textContent = $<HTMLInputElement>('#text').value;
-  map.setSignature(r.signature);
-  resetChecks();
+  if (!state.publicKey && !(await keygen($('[data-action="keygen"]')))) return;
+  const text = $<HTMLInputElement>('#text').value;
+  try {
+    const r = await busy(btn, () => ask({ type: 'sign', text }));
+    Object.assign(state, { message: r.message, signature: r.signature });
+    $<HTMLOutputElement>('#sig-size').value = `${r.signature.length.toLocaleString('en-US')} B`;
+    $<HTMLOutputElement>('#sign-ms').value = ms(r.ms);
+    $('#map-msg').textContent = text;
+    map.setSignature(r.signature);
+    resetChecks();
+    await verifyLocal();
+  } catch (e) {
+    $<HTMLOutputElement>('#sig-size').value = `couldn’t sign: ${reason(e)}`;
+  }
 }
 
 async function verifyLocal() {
   const out = $<HTMLOutputElement>('#local-result');
-  if (!state.signature) return setChip(out, 'sign something first', 'idle');
-  const ok = await verify(state.publicKey!, state.message!, state.signature);
-  setChip(out, ok ? 'valid' : 'invalid', ok ? 'ok' : 'bad');
+  const { publicKey, message, signature } = state;
+  if (!publicKey || !message || !signature) return setChip(out, 'sign something first', 'idle');
+  const ok = await verify(publicKey, message, signature);
+  if (state.signature === signature) setChip(out, ok ? 'valid' : 'invalid', ok ? 'ok' : 'bad');
 }
 
-const CHAIN_TEXT: Record<OnchainResult, (name: string) => [string, 'ok' | 'bad' | 'cool' | 'idle']> = {
-  valid: () => ['valid', 'ok'],
-  invalid: () => ['invalid', 'bad'],
-  'not-deployed': () => ['verifier not yet deployed on this network', 'idle'],
-  unreachable: (name) => [`couldn’t reach ${name}. Local verification still valid.`, 'bad'],
-};
+function chainText(result: OnchainResult, name: string): [string, Tone] {
+  if (result === 'valid') return ['valid', 'ok'];
+  if (result === 'invalid') return ['invalid', 'bad'];
+  if (result === 'not-deployed') return ['verifier not yet deployed on this network', 'idle'];
+  const localOk = $<HTMLOutputElement>('#local-result').dataset.tone === 'ok';
+  return [localOk ? `couldn’t reach ${name}. Local verification still valid.` : `couldn’t reach ${name}.`, 'bad'];
+}
 
 async function verifyChain(btn: HTMLButtonElement) {
   const row = btn.closest<HTMLTableRowElement>('tr')!;
   const chainId = Number(row.dataset.chain) as ChainId;
   const out = row.querySelector<HTMLOutputElement>('output')!;
-  if (!state.signature) return setChip(out, 'sign something first', 'idle');
+  const { publicKey, message, signature } = state;
+  if (!publicKey || !message || !signature) return setChip(out, 'sign something first', 'idle');
   setChip(out, 'asking…', 'cool');
-  const result = await busy(btn, () => onchainVerify(chainId, verifierCalldata(state.publicKey!, state.message!, state.signature!)));
-  const [text, tone] = CHAIN_TEXT[result](NETWORKS[chainId].name);
-  setChip(out, text, tone);
+  const result = await busy(btn, () => onchainVerify(chainId, verifierCalldata(publicKey, message, signature)));
+  if (state.signature !== signature) return; // signed again meanwhile: this answer is about an older signature
+  setChip(out, ...chainText(result, NETWORKS[chainId].name));
 }
 
 async function revealSeed(btn: HTMLButtonElement) {
-  const r = await busy(btn, () => ask({ type: 'seed' }));
-  $<HTMLOutputElement>('#seed').value = r.type === 'seed' ? hex(r.seed) : 'make a key first';
+  const out = $<HTMLOutputElement>('#seed');
+  try {
+    out.value = hex((await busy(btn, () => ask({ type: 'seed' }))).seed);
+  } catch (e) {
+    out.value = reason(e);
+  }
 }
 
 async function copy(btn: HTMLButtonElement) {
@@ -112,9 +148,13 @@ document.addEventListener('click', (e) => {
   else if (action === 'keygen') void keygen(btn);
   else if (action === 'sign') void sign(btn);
   else if (action === 'verify-local') void verifyLocal();
-  else if (action === 'focus-message') { const t = $<HTMLInputElement>('#text'); t.focus(); t.select(); }
   else if (action === 'verify-chain') void verifyChain(btn);
   else if (action === 'seed') void revealSeed(btn);
+  else if (action === 'focus-message') {
+    const t = $<HTMLInputElement>('#text');
+    t.focus();
+    t.select();
+  }
 });
 
 $<HTMLInputElement>('#text').addEventListener('keydown', (e) => {
@@ -123,7 +163,5 @@ $<HTMLInputElement>('#text').addEventListener('keydown', (e) => {
 
 // The page opens on a real, checked signature: a fresh key signs "gm" in the worker, so the map arrives filled.
 void (async () => {
-  await keygen($('[data-action="keygen"]'));
-  await sign($('[data-action="sign"]'));
-  await verifyLocal();
+  if (await keygen($('[data-action="keygen"]'))) await sign($('[data-action="sign"]'));
 })();

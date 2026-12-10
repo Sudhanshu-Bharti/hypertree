@@ -13,7 +13,7 @@ export interface Key {
   sign(message: Uint8Array): Uint8Array;
   /** A copy of the 32-byte secret seed. Anyone holding it can sign as this key. */
   exportSeed(): Uint8Array;
-  /** Releases the key's WASM memory; the key cannot sign afterwards. */
+  /** Zeroes the seed and releases the key's WASM memory; `sign` and `exportSeed` throw afterwards. Safe to call twice. */
   free(): void;
 }
 
@@ -22,11 +22,17 @@ export async function generateKey(seed?: Uint8Array): Promise<Key> {
   const s = seed === undefined ? crypto.getRandomValues(new Uint8Array(PARAMS.seedBytes)) : expectBytes(seed, PARAMS.seedBytes, 'seed').slice();
   const { Signer } = await load();
   const signer = new Signer(s);
+  let freed = false;
+  const live = () => {
+    if (freed) throw new Error('this key was freed: make a new one');
+  };
   return {
     publicKey: signer.publicKey(),
-    sign: (message) => signer.sign(expectBytes(message, PARAMS.messageBytes, 'message')),
-    exportSeed: () => s.slice(),
+    sign: (message) => (live(), signer.sign(expectBytes(message, PARAMS.messageBytes, 'message'))),
+    exportSeed: () => (live(), s.slice()),
     free: () => {
+      if (freed) return;
+      freed = true;
       s.fill(0);
       signer.free();
     },

@@ -109,11 +109,20 @@ describe('Review Focus 3: repeated signing', () => {
     expect(bytesToHex(key.sign(m1))).not.toBe(bytesToHex(key.sign(messageFromText('two'))));
   });
 
-  test('sign after free throws', async () => {
+  test('a freed key refuses to sign or export, and freeing twice is harmless', async () => {
     const key = await generateKey(seed(5));
     key.free();
-    expect(() => key.sign(messageFromText('one'))).toThrow();
+    expect(() => key.sign(messageFromText('one'))).toThrow(/freed/);
+    expect(() => key.exportSeed()).toThrow(/freed/);
+    expect(() => key.free()).not.toThrow();
   });
+});
+
+test('a hex string where bytes belong is a TypeError naming the length', async () => {
+  await expect(generateKey('00'.repeat(32) as unknown as Uint8Array)).rejects.toThrow(TypeError);
+  await expect(generateKey('00'.repeat(32) as unknown as Uint8Array)).rejects.toThrow(/32 bytes/);
+  const key = await generateKey(seed(5));
+  expect(() => key.sign('00'.repeat(36) as unknown as Uint8Array)).toThrow(/Uint8Array of 36 bytes/);
 });
 
 test('hex helper sanity', () => expect(hex('0aff')).toEqual(new Uint8Array([10, 255])));

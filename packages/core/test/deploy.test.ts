@@ -5,41 +5,80 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { buildAudited } from '../../../scripts/verifier/build.mjs';
 
-const script = fileURLToPath(new URL('../../../scripts/verifier/deploy.mjs', import.meta.url));
+const script = (name: string) => fileURLToPath(new URL(`../../../scripts/verifier/${name}`, import.meta.url));
+const VERIFIER = '0xd89b7f9725fb8404b9125a89e54ed9b5d9de987c';
+const DEPLOYER = '0x4e59b44847b379578588920ca78fbf26c0b4956c';
+const RUNTIME = '0x' + Buffer.from(buildAudited().runtime).toString('hex');
 
-// An RPC that is Sepolia (chain id 0xaa36a7) and already holds the audited verifier.
-async function fakeSepolia() {
-  const code = '0x' + Buffer.from(buildAudited().runtime).toString('hex');
-  const answers: Record<string, string> = { eth_chainId: '0xaa36a7', eth_getCode: code, eth_call: '0x' + '0'.repeat(63) + '1' };
+// A JSON-RPC endpoint with a chosen chain id and chosen code at the verifier and deployer addresses.
+async function fakeRpc({ chainId, verifier = '0x', deployer = '0x6000' }: { chainId: number; verifier?: string; deployer?: string }) {
   const server = createServer((req, res) => {
     let body = '';
     req.on('data', (c) => (body += c));
     req.on('end', () => {
-      const { id, method } = JSON.parse(body);
+      const { id, method, params } = JSON.parse(body);
+      const code: Record<string, string> = { [VERIFIER]: verifier, [DEPLOYER]: deployer };
+      const result =
+        method === 'eth_chainId' ? `0x${chainId.toString(16)}`
+        : method === 'eth_getCode' ? (code[String(params[0]).toLowerCase()] ?? '0x')
+        : method === 'eth_call' ? '0x' + '0'.repeat(63) + '1'
+        : null;
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ jsonrpc: '2.0', id, result: answers[method] ?? null }));
+      res.end(JSON.stringify({ jsonrpc: '2.0', id, result }));
     });
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() };
 }
 
-test('deploy.mjs refuses an RPC whose chain is not the network asked for', async () => {
-  const rpc = await fakeSepolia();
+// async spawn: the fake RPC lives in this process, so the event loop must stay free
+function run(args: string[], env: Record<string, string> = {}) {
+  return new Promise<{ status: number | null; out: string; err: string }>((resolve) => {
+    const child = spawn(process.execPath, args, { env: { ...process.env, DEPLOYER_KEY: '', ...env } });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (c) => (out += c));
+    child.stderr.on('data', (c) => (err += c));
+    child.on('close', (status) => resolve({ status, out, err }));
+  });
+}
+
+async function deploy(rpcOpts: Parameters<typeof fakeRpc>[0], args: string[], env: Record<string, string> = {}) {
+  const rpc = await fakeRpc(rpcOpts);
   try {
-    // async spawn: the fake RPC lives in this process, so the event loop must stay free
-    const run = await new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
-      const child = spawn(process.execPath, [script, 'hoodi'], { env: { ...process.env, RPC_URL: rpc.url, DEPLOYER_KEY: '' } });
-      let stdout = '';
-      let stderr = '';
-      child.stdout.on('data', (c) => (stdout += c));
-      child.stderr.on('data', (c) => (stderr += c));
-      child.on('close', (status) => resolve({ status, stdout, stderr }));
-    });
-    expect(`${run.stdout}${run.stderr}`).not.toContain('already deployed');
-    expect(run.stderr).toMatch(/chain id 11155111.*hoodi.*560048/);
-    expect(run.status).toBe(1);
+    return await run([script('deploy.mjs'), ...args], { RPC_URL: rpc.url, ...env });
   } finally {
     rpc.close();
   }
+}
+
+test('refuses an RPC whose chain is not the network asked for', async () => {
+  const r = await deploy({ chainId: 11155111, verifier: RUNTIME }, ['hoodi']);
+  expect(r.out).not.toContain('already deployed');
+  expect(r.err).toMatch(/chain id 11155111.*hoodi.*560048/);
+  expect(r.status).toBe(1);
+}, 90_000);
+
+test('refuses a chain without the CREATE2 deployer', async () => {
+  const r = await deploy({ chainId: 560048, deployer: '0x' }, ['hoodi']);
+  expect(r.err).toMatch(/CREATE2 deployer/);
+  expect(r.status).toBe(1);
+}, 90_000);
+
+test('--broadcast without DEPLOYER_KEY fails instead of passing as a dry run', async () => {
+  const r = await deploy({ chainId: 560048 }, ['hoodi', '--broadcast']);
+  expect(r.err).toMatch(/DEPLOYER_KEY/);
+  expect(r.status).toBe(1);
+}, 90_000);
+
+test('reports an existing audited deployment and checks it with a fresh signature', async () => {
+  const r = await deploy({ chainId: 560048, verifier: RUNTIME }, ['hoodi']);
+  expect(r.out).toContain('already deployed');
+  expect(r.out).toContain('= true');
+  expect(r.status).toBe(0);
+}, 90_000);
+
+test('address.mjs prints the verifier address when run directly', async () => {
+  const r = await run([script('address.mjs')]);
+  expect(r.out.trim().toLowerCase()).toBe(VERIFIER);
 }, 90_000);

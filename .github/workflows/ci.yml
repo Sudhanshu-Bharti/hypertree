@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -27,6 +30,7 @@ jobs:
       - run: pnpm build:wasm
       - run: cargo test --manifest-path crates/wasm/Cargo.toml
       - run: pnpm --filter @quantum-sign/core build
+      - run: pnpm --filter @quantum-sign/site build
       - run: pnpm --filter @quantum-sign/site exec playwright install --with-deps chromium
       # core: upstream vectors, audited-bytecode reproduction, EVM verification; site: Playwright e2e
       - run: pnpm -r test
