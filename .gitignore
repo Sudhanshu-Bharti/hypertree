@@ -1,6 +1,7 @@
 node_modules/
-wasm/target/
-pkg/
-pkg-node/
+target/
+packages/core/wasm/
+dist/
+.superpowers/
 docs/
 RESEARCH.md
