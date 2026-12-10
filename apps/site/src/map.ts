@@ -8,8 +8,8 @@ export const REGIONS = [
   { name: 'Layer 2, top', bytes: 976 },
 ] as const;
 const ECDSA_BYTES = 65;
-const CELL = 7;
-const PITCH = 8;
+// Every row shares one cell size, so the picture stays the true ratio; phones get a smaller cell so the map fits a screen.
+const pitchFor = (width: number) => (width < 640 ? 4 : 8);
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const oklch = (value: string) => value.match(/oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)/)?.slice(1).map(Number) ?? [70, 0.1, 245];
@@ -20,6 +20,7 @@ export function mountMap(root: HTMLElement, readout: HTMLOutputElement) {
   const rows: Row[] = [];
   let signature: Uint8Array | null = null;
   let offset = 0;
+  let pitch = 8;
   const specs = [{ name: 'ECDSA, today', bytes: ECDSA_BYTES, ecdsa: true }, ...REGIONS.map((r) => ({ ...r, ecdsa: false }))];
   specs.forEach((spec, i) => {
     const row = document.createElement('div');
@@ -41,30 +42,33 @@ export function mountMap(root: HTMLElement, readout: HTMLOutputElement) {
     const empty = token('--color-rule');
     const ecdsa = token('--color-muted');
     const dpr = window.devicePixelRatio || 1;
+    pitch = pitchFor(root.clientWidth);
     for (const r of rows) {
       const width = r.canvas.parentElement!.clientWidth - (r.canvas.offsetLeft - r.canvas.parentElement!.offsetLeft);
-      const cols = Math.max(8, Math.floor(width / PITCH));
+      const cols = Math.max(8, Math.floor(width / pitch));
       const lines = Math.ceil(r.bytes / cols);
-      r.canvas.style.width = `${cols * PITCH}px`;
-      r.canvas.style.height = `${lines * PITCH}px`;
-      r.canvas.width = cols * PITCH * dpr;
-      r.canvas.height = lines * PITCH * dpr;
+      r.canvas.style.width = `${cols * pitch}px`;
+      r.canvas.style.height = `${lines * pitch}px`;
+      r.canvas.width = cols * pitch * dpr;
+      r.canvas.height = lines * pitch * dpr;
       r.canvas.dataset.cols = String(cols);
       const g = r.canvas.getContext('2d')!;
       g.scale(dpr, dpr);
       for (let i = 0; i < r.bytes; i++) {
         const b = r.ecdsa || !signature ? -1 : signature[r.offset + i];
         g.fillStyle = r.ecdsa ? ecdsa : b < 0 ? empty : `oklch(${30 + (b / 255) * (cl - 20)}% ${cc} ${ch})`;
-        g.fillRect((i % cols) * PITCH, Math.floor(i / cols) * PITCH, CELL, CELL);
+        g.fillRect((i % cols) * pitch, Math.floor(i / cols) * pitch, pitch - 1, pitch - 1);
       }
     }
   }
 
+  // Touch screens have no pointer to hover with: a tap reads the byte under the finger.
+  if (matchMedia('(pointer: coarse)').matches) readout.value = 'Tap a square to read its byte';
   for (const r of rows) {
-    r.canvas.addEventListener('pointermove', (e) => {
+    const read = (e: PointerEvent) => {
       const cols = Number(r.canvas.dataset.cols);
       const box = r.canvas.getBoundingClientRect();
-      const i = Math.floor((e.clientY - box.top) / PITCH) * cols + Math.floor((e.clientX - box.left) / PITCH);
+      const i = Math.floor((e.clientY - box.top) / pitch) * cols + Math.floor((e.clientX - box.left) / pitch);
       if (i < 0 || i >= r.bytes) return;
       if (r.ecdsa) readout.value = `ECDSA byte ${i + 1} of 65`;
       else {
@@ -72,7 +76,9 @@ export function mountMap(root: HTMLElement, readout: HTMLOutputElement) {
         const value = signature ? `, 0x${signature[at].toString(16).padStart(2, '0')}` : '';
         readout.value = `Byte ${(at + 1).toLocaleString('en-US')} of 5,646, ${r.label}${value}`;
       }
-    });
+    };
+    r.canvas.addEventListener('pointermove', read);
+    r.canvas.addEventListener('pointerdown', read);
   }
 
   let lastWidth = -1;

@@ -3,14 +3,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>quantum-sign: leanSPHINCS signatures in your browser</title>
-    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it against the audited verifier on Sepolia and Hoodi, all in your browser.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <title>quantum-sign: try Ethereum’s post-quantum signature in your browser</title>
+    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it in your browser and against a verifier contract on Sepolia and Hoodi. Plus an npm package to do the same in your app.">
+    <meta name="theme-color" content="#111418">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="quantum-sign: try Ethereum’s post-quantum signature">
+    <meta property="og:description" content="leanSPHINCS in your browser: make a key, sign, and check it here and on chain. 5,646 bytes a signature.">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/src/style.css">
   </head>
   <body>
+    <a class="skip" href="#playground">Skip to the playground</a>
     <header class="masthead">
       <div class="container masthead__bar">
         <nav class="masthead__links" aria-label="Page">
@@ -29,40 +35,40 @@
       <section class="hero">
         <div class="container hero__inner">
           <div class="hero__text">
-            <h1>5,646 bytes to sign one message.</h1>
-            <p class="lead">leanSPHINCS, Ethereum’s candidate post-quantum signature, running in your browser.</p>
+            <h1>Try a <span class="nowrap">post-quantum</span> signature for Ethereum</h1>
+            <p class="lead">leanSPHINCS: a hash-based candidate for signing Ethereum transactions once quantum computers break ECDSA.</p>
             <div class="actions">
               <button class="btn btn--primary" type="button" data-action="focus-message">Sign your own</button>
-              <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><code>npm i @quantum-sign/core</code></button>
+              <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><span class="visually-hidden">Copy </span><code>npm i @quantum-sign/core</code></button>
             </div>
           </div>
 
-          <div class="panels console" id="playground" role="group" aria-label="Playground: make a key, sign, check">
+          <div class="panels console" id="playground" role="group" aria-label="Playground: make a key, sign, check" tabindex="-1">
             <div class="console__row">
-              <h2 class="console__title">Key</h2>
+              <h2 class="console__title"><span class="step" aria-hidden="true">1</span>Make a key</h2>
               <div class="console__body">
                 <button class="btn" type="button" data-action="keygen">New key</button>
                 <dl class="facts facts--inline">
                   <div class="facts__wide"><dt>Public key, 36&nbsp;B</dt><dd><output class="measured hex" id="pk">none yet</output></dd></div>
-                  <div><dt>Made in</dt><dd><output class="measured" id="keygen-ms">not yet</output></dd></div>
+                  <div><dt>Took</dt><dd><output class="measured" id="keygen-ms">not yet</output></dd></div>
                 </dl>
               </div>
             </div>
             <div class="console__row">
-              <h2 class="console__title"><label for="text">Message</label></h2>
+              <h2 class="console__title"><span class="step" aria-hidden="true">2</span><label for="text">Sign a message</label></h2>
               <div class="console__body">
                 <div class="field-row">
-                  <input class="input" id="text" name="text" type="text" value="gm" autocomplete="off" spellcheck="false">
+                  <input class="input" id="text" name="text" type="text" value="gm" autocomplete="off" spellcheck="false" maxlength="280">
                   <button class="btn" type="button" data-action="sign">Sign</button>
                 </div>
                 <dl class="facts facts--inline">
                   <div><dt>Signature</dt><dd><output class="measured" id="sig-size">not yet</output></dd></div>
-                  <div><dt>Signed in</dt><dd><output class="measured" id="sign-ms">not yet</output></dd></div>
+                  <div><dt>Took</dt><dd><output class="measured" id="sign-ms">not yet</output></dd></div>
                 </dl>
               </div>
             </div>
             <div class="console__row">
-              <h2 class="console__title">Check</h2>
+              <h2 class="console__title"><span class="step" aria-hidden="true">3</span>Check it</h2>
               <div class="console__body console__body--inline">
                 <button class="btn" type="button" data-action="verify-local">Check here</button>
                 <output class="chip" id="local-result" role="status">not checked</output>
@@ -70,8 +76,8 @@
               </div>
             </div>
             <details class="seed">
-              <summary>Show the secret seed</summary>
-              <p>Anyone holding it can sign as this key. It never leaves this tab.</p>
+              <summary>Secret seed</summary>
+              <p>Anyone holding it can sign as this key. It never leaves this tab, and closing the tab forgets it.</p>
               <button class="btn" type="button" data-action="seed">Reveal seed</button>
               <output class="measured hex" id="seed"></output>
             </details>
@@ -79,14 +85,14 @@
         </div>
       </section>
 
-      <section class="playground band" aria-label="The signature, one square a byte">
+      <section class="playground band" aria-labelledby="map-head">
         <div class="container">
-          <h2 class="map__head" id="map-head">Your “<span id="map-msg">gm</span>”, one square a byte.</h2>
+          <h2 class="map__head" id="map-head">Your “<span class="map__msg" id="map-msg">gm</span>” takes 5,646 bytes</h2>
           <figure class="map" aria-labelledby="map-head" aria-describedby="map-desc">
-            <p class="visually-hidden" id="map-desc">"Diagram of the signature, one cell per byte: ECDSA 65 bytes; leanSPHINCS randomizer 18, FORS 3,168, layer 0 742, layer 1 742, layer 2 976 bytes.</p>
-            <p class="map__intro">Signed with your key in this tab. ECDSA’s 65 bytes on top, at the same scale.</p>
+            <p class="visually-hidden" id="map-desc">Diagram of the signature, one cell per byte: ECDSA 65 bytes; leanSPHINCS randomizer 18, FORS 3,168, layer 0 742, layer 1 742, layer 2 976 bytes.</p>
+            <p class="map__intro">Each square is one byte of your signature, shaded by its value. Today’s ECDSA signature sits on top at the same scale: 65 bytes.</p>
             <div class="map__rows" id="map"></div>
-            <figcaption><output class="measured" id="readout">Point at a square to read its byte.</output></figcaption>
+            <figcaption><output class="measured" id="readout">Point at a square to read its byte</output></figcaption>
           </figure>
         </div>
       </section>
@@ -94,9 +100,10 @@
       <section class="onchain" id="onchain" aria-labelledby="onchain-head">
         <div class="container onchain__grid">
           <div>
-            <h2 id="onchain-head">The contract checks it too.</h2>
+            <h2 id="onchain-head">A contract can check it too</h2>
+            <p class="onchain__lead">The same verifier is deployed on two Ethereum testnets. Checking costs you nothing: it is a read-only call, no wallet and no gas.</p>
             <p class="reading measured">82<span class="reading__comma">,</span>988</p>
-            <p class="reading__unit">gas at most per check, upstream’s worst case.</p>
+            <p class="reading__unit">gas at most when a transaction runs the check, upstream’s worst case</p>
           </div>
           <div>
             <table class="networks">
@@ -104,34 +111,35 @@
               <tbody>
                 <tr data-chain="11155111">
                   <th scope="row">Sepolia</th>
-                  <td><a class="measured" href="https://sepolia.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">0xd89b…987c</a></td>
+                  <td><a class="measured" href="https://sepolia.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c" aria-label="Verifier on Sepolia, 0xd89b…987c, on Etherscan">0xd89b…987c</a></td>
                   <td><output class="chip" role="status">not checked</output></td>
                   <td><button class="btn" type="button" data-action="verify-chain">Check on Sepolia</button></td>
                 </tr>
                 <tr data-chain="560048">
                   <th scope="row">Hoodi</th>
-                  <td><a class="measured" href="https://hoodi.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">0xd89b…987c</a></td>
+                  <td><a class="measured" href="https://hoodi.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c" aria-label="Verifier on Hoodi, 0xd89b…987c, on Etherscan">0xd89b…987c</a></td>
                   <td><output class="chip" role="status">not checked</output></td>
                   <td><button class="btn" type="button" data-action="verify-chain">Check on Hoodi</button></td>
                 </tr>
               </tbody>
             </table>
-            <p class="onchain__note">The bytecode at this address matches, byte for byte, the bytecode <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies. A read-only call: no wallet, no gas.</p>
+            <p class="onchain__note">The bytecode at this address matches, byte for byte, the bytecode <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies.</p>
           </div>
         </div>
       </section>
 
       <section class="diff" aria-labelledby="diff-head">
         <div class="container">
-          <h2 id="diff-head">Against today’s ECDSA.</h2>
+          <h2 id="diff-head">Against today’s ECDSA</h2>
+          <p class="diff__lead">ECDSA is what every Ethereum account signs with now.</p>
           <table class="diff__table">
             <thead><tr><th scope="col"><span class="visually-hidden">Property</span></th><th scope="col">ECDSA, secp256k1</th><th scope="col">leanSPHINCS</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Signature</th><td class="win measured">65 B</td><td class="measured">5,646 B</td></tr>
-              <tr><th scope="row">Public key</th><td class="measured">64 B</td><td class="win measured">36 B</td></tr>
-              <tr><th scope="row">Shor’s algorithm</th><td>Breaks it</td><td class="win">Does not apply: hash functions only</td></tr>
-              <tr><th scope="row">Check on chain</th><td class="win measured">3,000 gas</td><td class="measured">≤ 82,988 gas</td></tr>
-              <tr><th scope="row">Signatures per key</th><td class="win">No limit</td><td class="measured">340,000</td></tr>
+              <tr><th scope="row">Signature</th><td data-label="ECDSA" class="win measured">65 B</td><td data-label="leanSPHINCS" class="measured">5,646 B</td></tr>
+              <tr><th scope="row">Public key</th><td data-label="ECDSA" class="measured">64 B</td><td data-label="leanSPHINCS" class="win measured">36 B</td></tr>
+              <tr><th scope="row">A large quantum computer</th><td data-label="ECDSA">Breaks it</td><td data-label="leanSPHINCS" class="win">Does not: hash functions only</td></tr>
+              <tr><th scope="row">Check on chain</th><td data-label="ECDSA" class="win measured">3,000 gas</td><td data-label="leanSPHINCS" class="measured">≤ 82,988 gas</td></tr>
+              <tr><th scope="row">Signatures per key</th><td data-label="ECDSA" class="win">No limit</td><td data-label="leanSPHINCS" class="measured">340,000</td></tr>
             </tbody>
           </table>
         </div>
@@ -139,11 +147,11 @@
 
       <section class="status" aria-labelledby="status-head">
         <div class="container status__grid">
-          <h2 id="status-head">Under audit, testnet only, never stored.</h2>
+          <h2 id="status-head">Under audit, testnet only, never stored</h2>
           <dl class="rows">
             <div><dt>The scheme</dt><dd>As <a href="https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19">ethereum/lean-sphincs</a> specifies it at commit <span class="measured">1758c48</span>, under upstream audit.</dd></div>
-            <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> still names the older 7,740&nbsp;B set. Which ships is open.</dd></div>
-            <div><dt>The message</dt><dd>Ours, not a standard: SHAKE256 of “quantum-sign:v1:” and your text, 36 bytes.</dd></div>
+            <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> still names an older 7,740&nbsp;B parameter set. Which one ships is open.</dd></div>
+            <div><dt>The message</dt><dd>Ours, not a standard: SHAKE256 of <span class="nowrap">“quantum-sign:v1:”</span> and your text, 36 bytes.</dd></div>
             <div><dt>Your key</dt><dd>Held in this tab’s memory. Never stored or sent.</dd></div>
             <div><dt>Funds</dt><dd>Testnet only.</dd></div>
           </dl>
@@ -153,8 +161,9 @@
       <section class="install" id="install" aria-labelledby="install-head">
         <div class="container install__grid">
           <div>
-            <h2 id="install-head">From npm to a signature.</h2>
-            <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><code>npm i @quantum-sign/core</code></button>
+            <h2 id="install-head">Use it from npm</h2>
+            <p class="install__lead">The same code as this page, for browsers and Node 22.</p>
+            <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><span class="visually-hidden">Copy </span><code>npm i @quantum-sign/core</code></button>
           </div>
           <pre class="code"><code>import {
   generateKey, messageFromText, verify,
@@ -164,12 +173,14 @@ const key = await generateKey();
 const message = messageFromText('gm');
 const signature = key.sign(message);
 
-await verify(key.publicKey, message, signature); // true</code></pre>
-            <dl class="facts facts--wide">
-              <div><dt>WASM</dt><dd class="measured">51 KB</dd></div>
-              <div><dt>Runs in</dt><dd>Node 22 and browsers</dd></div>
-              <div><dt>Licence</dt><dd>MIT or Apache-2.0</dd></div>
-            </dl>
+const ok = await verify(
+  key.publicKey, message, signature,
+); // true</code></pre>
+          <dl class="facts facts--wide">
+            <div><dt>WASM</dt><dd class="measured">51 KB</dd></div>
+            <div><dt>Runs in</dt><dd>Node 22 and browsers</dd></div>
+            <div><dt>Licence</dt><dd>MIT or Apache-2.0</dd></div>
+          </dl>
         </div>
       </section>
     </main>
@@ -184,7 +195,7 @@ await verify(key.publicKey, message, signature); // true</code></pre>
           <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a>
           <a href="https://github.com/symbolicsoft/leansphincs-rs">leansphincs-rs</a>
         </nav>
-        <p class="footer__legal">MIT or Apache-2.0. Signing by leansphincs-rs from Symbolic Software.</p>
+        <p class="footer__legal">MIT or Apache-2.0. Signing by leansphincs-rs from Symbolic Software. Fonts: Host Grotesk and Atkinson Hyperlegible Mono, SIL Open Font License.</p>
       </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
