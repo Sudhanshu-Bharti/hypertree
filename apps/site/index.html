@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>quantum-sign: leanSPHINCS signatures in your browser</title>
+    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it against the audited verifier on Sepolia and Hoodi, all in your browser.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="container masthead__bar">
+        <nav class="masthead__links" aria-label="Page">
+          <a href="#playground">Playground</a>
+          <a href="#onchain">On chain</a>
+        </nav>
+        <a class="wordmark" href="/" aria-label="quantum-sign, home">quantum-sign</a>
+        <nav class="masthead__links masthead__links--end" aria-label="Elsewhere">
+          <a href="#install">Install</a>
+          <a href="https://github.com/Sudhanshu-Bharti/quantum-sign">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero__inner">
+          <div class="hero__text">
+            <h1>5,646 bytes to sign one message.</h1>
+            <p class="lead">leanSPHINCS, Ethereum’s candidate post-quantum signature, running in your browser.</p>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" data-action="focus-message">Sign your own</button>
+              <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><code>npm i @quantum-sign/core</code></button>
+            </div>
+          </div>
+
+          <div class="panels console" id="playground" role="group" aria-label="Playground: make a key, sign, check">
+            <div class="console__row">
+              <h2 class="console__title">Key</h2>
+              <div class="console__body">
+                <button class="btn" type="button" data-action="keygen">New key</button>
+                <dl class="facts facts--inline">
+                  <div class="facts__wide"><dt>Public key, 36&nbsp;B</dt><dd><output class="measured hex" id="pk">none yet</output></dd></div>
+                  <div><dt>Made in</dt><dd><output class="measured" id="keygen-ms">not yet</output></dd></div>
+                </dl>
+              </div>
+            </div>
+            <div class="console__row">
+              <h2 class="console__title"><label for="text">Message</label></h2>
+              <div class="console__body">
+                <div class="field-row">
+                  <input class="input" id="text" name="text" type="text" value="gm" autocomplete="off" spellcheck="false">
+                  <button class="btn" type="button" data-action="sign">Sign</button>
+                </div>
+                <dl class="facts facts--inline">
+                  <div><dt>Signature</dt><dd><output class="measured" id="sig-size">not yet</output></dd></div>
+                  <div><dt>Signed in</dt><dd><output class="measured" id="sign-ms">not yet</output></dd></div>
+                </dl>
+              </div>
+            </div>
+            <div class="console__row">
+              <h2 class="console__title">Check</h2>
+              <div class="console__body console__body--inline">
+                <button class="btn" type="button" data-action="verify-local">Check here</button>
+                <output class="chip" id="local-result" role="status">not checked</output>
+                <a class="console__link" href="#onchain">On chain</a>
+              </div>
+            </div>
+            <details class="seed">
+              <summary>Show the secret seed</summary>
+              <p>Anyone holding it can sign as this key. It never leaves this tab.</p>
+              <button class="btn" type="button" data-action="seed">Reveal seed</button>
+              <output class="measured hex" id="seed"></output>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="playground band" aria-label="The signature, one square a byte">
+        <div class="container">
+          <h2 class="map__head" id="map-head">Your “<span id="map-msg">gm</span>”, one square a byte.</h2>
+          <figure class="map" aria-labelledby="map-head" aria-describedby="map-desc">
+            <p class="visually-hidden" id="map-desc">"Diagram of the signature, one cell per byte: ECDSA 65 bytes; leanSPHINCS randomizer 18, FORS 3,168, layer 0 742, layer 1 742, layer 2 976 bytes.</p>
+            <p class="map__intro">Signed with your key in this tab. ECDSA’s 65 bytes on top, at the same scale.</p>
+            <div class="map__rows" id="map"></div>
+            <figcaption><output class="measured" id="readout">Point at a square to read its byte.</output></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="onchain" id="onchain" aria-labelledby="onchain-head">
+        <div class="container onchain__grid">
+          <div>
+            <h2 id="onchain-head">The contract checks it too.</h2>
+            <p class="reading measured">82<span class="reading__comma">,</span>988</p>
+            <p class="reading__unit">gas at most per check, upstream’s worst case.</p>
+          </div>
+          <div>
+            <table class="networks">
+              <thead><tr><th scope="col">Network</th><th scope="col">Verifier</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+              <tbody>
+                <tr data-chain="11155111">
+                  <th scope="row">Sepolia</th>
+                  <td><a class="measured" href="https://sepolia.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">0xd89b…987c</a></td>
+                  <td><output class="chip" role="status">not checked</output></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check on Sepolia</button></td>
+                </tr>
+                <tr data-chain="560048">
+                  <th scope="row">Hoodi</th>
+                  <td><a class="measured" href="https://hoodi.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">0xd89b…987c</a></td>
+                  <td><output class="chip" role="status">not checked</output></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check on Hoodi</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="onchain__note">The bytecode at this address matches, byte for byte, the bytecode <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies. A read-only call: no wallet, no gas.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="diff" aria-labelledby="diff-head">
+        <div class="container">
+          <h2 id="diff-head">Against today’s ECDSA.</h2>
+          <table class="diff__table">
+            <thead><tr><th scope="col"><span class="visually-hidden">Property</span></th><th scope="col">ECDSA, secp256k1</th><th scope="col">leanSPHINCS</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Signature</th><td class="win measured">65 B</td><td class="measured">5,646 B</td></tr>
+              <tr><th scope="row">Public key</th><td class="measured">64 B</td><td class="win measured">36 B</td></tr>
+              <tr><th scope="row">Shor’s algorithm</th><td>Breaks it</td><td class="win">Does not apply: hash functions only</td></tr>
+              <tr><th scope="row">Check on chain</th><td class="win measured">3,000 gas</td><td class="measured">≤ 82,988 gas</td></tr>
+              <tr><th scope="row">Signatures per key</th><td class="win">No limit</td><td class="measured">340,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="status" aria-labelledby="status-head">
+        <div class="container status__grid">
+          <h2 id="status-head">Under audit, testnet only, never stored.</h2>
+          <dl class="rows">
+            <div><dt>The scheme</dt><dd>As <a href="https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19">ethereum/lean-sphincs</a> specifies it at commit <span class="measured">1758c48</span>, under upstream audit.</dd></div>
+            <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> still names the older 7,740&nbsp;B set. Which ships is open.</dd></div>
+            <div><dt>The message</dt><dd>Ours, not a standard: SHAKE256 of “quantum-sign:v1:” and your text, 36 bytes.</dd></div>
+            <div><dt>Your key</dt><dd>Held in this tab’s memory. Never stored or sent.</dd></div>
+            <div><dt>Funds</dt><dd>Testnet only.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-head">
+        <div class="container install__grid">
+          <div>
+            <h2 id="install-head">From npm to a signature.</h2>
+            <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><code>npm i @quantum-sign/core</code></button>
+          </div>
+          <pre class="code"><code>import {
+  generateKey, messageFromText, verify,
+} from '@quantum-sign/core';
+
+const key = await generateKey();
+const message = messageFromText('gm');
+const signature = key.sign(message);
+
+await verify(key.publicKey, message, signature); // true</code></pre>
+            <dl class="facts facts--wide">
+              <div><dt>WASM</dt><dd class="measured">51 KB</dd></div>
+              <div><dt>Runs in</dt><dd>Node 22 and browsers</dd></div>
+              <div><dt>Licence</dt><dd>MIT or Apache-2.0</dd></div>
+            </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <p class="footer__mark">quantum-sign</p>
+        <nav class="footer__links" aria-label="Sources">
+          <a href="https://github.com/Sudhanshu-Bharti/quantum-sign">GitHub</a>
+          <a href="https://www.npmjs.com/package/@quantum-sign/core">npm</a>
+          <a href="https://github.com/ethereum/lean-sphincs">ethereum/lean-sphincs</a>
+          <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a>
+          <a href="https://github.com/symbolicsoft/leansphincs-rs">leansphincs-rs</a>
+        </nav>
+        <p class="footer__legal">MIT or Apache-2.0. Signing by leansphincs-rs from Symbolic Software.</p>
+      </div>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -6,3 +6,6 @@ dist/
 docs/
 RESEARCH.md
 __pycache__/
+.hallmark/
+test-results/
+playwright-report/
