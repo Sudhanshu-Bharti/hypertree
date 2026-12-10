@@ -1,0 +1,43 @@
+{
+  "name": "@quantum-sign/core",
+  "version": "0.1.0",
+  "description": "leanSPHINCS post-quantum signatures for JavaScript (ethereum/lean-sphincs @ 1758c48): keys, signing, verification, EVM verifier calldata.",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sudhanshu-Bharti/quantum-sign.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "leanSPHINCS",
+    "post-quantum",
+    "ethereum",
+    "hash-based",
+    "signature",
+    "wasm"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "wasm"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

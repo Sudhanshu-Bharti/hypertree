@@ -5,3 +5,4 @@ dist/
 .superpowers/
 docs/
 RESEARCH.md
+__pycache__/
