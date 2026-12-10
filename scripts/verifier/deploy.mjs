@@ -21,6 +21,11 @@ if (!target) {
 const broadcast = flag === '--broadcast';
 const transport = http(process.env.RPC_URL || target.rpc);
 const client = createPublicClient({ chain: target.chain, transport });
+const rpcChainId = await client.getChainId();
+if (rpcChainId !== target.chain.id) {
+  console.error(`RPC is on chain id ${rpcChainId}, but ${network} is ${target.chain.id}: check RPC_URL`);
+  process.exit(1);
+}
 
 const { initcode, runtime } = buildAudited(); // throws unless byte-identical to the audited artifact
 const address = verifierAddress();

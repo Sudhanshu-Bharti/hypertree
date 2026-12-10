@@ -25,11 +25,14 @@
   },
   "files": [
     "dist",
-    "wasm"
+    "wasm",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
   ],
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepack": "node -e \"const fs=require('fs');fs.rmSync('wasm/.gitignore',{force:true});if(!fs.existsSync('wasm/quantum_sign_wasm_bg.wasm'))throw new Error('no WASM: run pnpm build:wasm at the repo root')\" && tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
