@@ -1,6 +1,6 @@
 # quantum-sign
 
-leanSPHINCS signatures for JavaScript, a verifier on Ethereum testnets, and a playground that runs both in your browser.
+leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnets, and a playground that runs both in your browser.
 
 > leanSPHINCS · ethereum/lean-sphincs @ 1758c48 · 5,646 B signatures · 36 B keys · under upstream audit · testnet only
 
@@ -13,7 +13,8 @@ leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantu
 | Message | 36 bytes |
 | Secret seed | 32 bytes |
 | Signatures per key | 340,000 (Standard profile) |
-| On-chain check | ≤ 82,988 gas |
+| Verifier execution | about 81,800 gas (upstream's bound: 82,988) |
+| Ethereum transaction carrying one signature | about 250,000 gas |
 
 The scheme is under upstream audit. Use it on testnets, not for funds.
 
@@ -55,13 +56,25 @@ const { data } = await client.call({
 
 ## The verifier
 
-`0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c` on Sepolia (11155111) and Hoodi (560048), the same address on both through the CREATE2 deployer at `0x4e59b448…4956C` with salt 0.
+`0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c` on five testnets, the same address on each through the CREATE2 deployer at `0x4e59b448…4956C` with salt 0:
+
+| Network | Chain id | `deploy.mjs` name |
+|---|---|---|
+| Sepolia | 11155111 | `sepolia` |
+| Hoodi | 560048 | `hoodi` |
+| Base Sepolia | 84532 | `base-sepolia` |
+| OP Sepolia | 11155420 | `op-sepolia` |
+| Arbitrum Sepolia | 421614 | `arbitrum-sepolia` |
 
 The deployed runtime is byte-for-byte the artifact that [lfglabs-dev/lean-sphincs-audit](https://github.com/lfglabs-dev/lean-sphincs-audit) formally verifies against the Lean spec. `scripts/verifier/build.mjs` rebuilds it from source (solc 0.8.33, via-IR, 1,000,000 runs, cancun) and refuses to continue on any difference. Provenance is in [`contracts/audited/SOURCES.md`](contracts/audited/SOURCES.md).
 
 ```sh
-node scripts/verifier/deploy.mjs sepolia   # dry run: reports whether the verifier is there
+node scripts/verifier/deploy.mjs base-sepolia   # dry run: reports whether the verifier is there
 ```
+
+### What a check costs
+
+The check itself runs about 81,800 gas. A transaction also pays for its calldata, and a signature's 5,860 bytes of calldata put it on [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623)'s floor: about 250,000 gas on Ethereum whatever the verifier does. Rollups charge for those bytes at a fraction of Ethereum's price, so the same check costs one to two orders of magnitude less there. The playground prices one check live on Ethereum, Base, OP Mainnet and Arbitrum One, counting rollups at the same gas plus their own data fee.
 
 ## What is tested
 
@@ -69,6 +82,7 @@ node scripts/verifier/deploy.mjs sepolia   # dry run: reports whether the verifi
 - Signatures pass upstream's Solidity verifier and the audited bytecode in an in-process EVM, within the gas bound.
 - The audited bytecode rebuilds from source exactly, and its CREATE2 address matches the one the package exports.
 - The playground signs, checks locally, and reports an unreachable RPC without losing the local result (Playwright).
+- The playground prices a check from each network's own fee contract, and a network that cannot be reached says so while the rest still price (Playwright, mocked RPCs).
 
 ## Status, plainly
 

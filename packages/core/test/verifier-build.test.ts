@@ -16,9 +16,10 @@ test('Review Focus 5: different compiler settings are refused', () => {
   expect(() => buildAudited({ optimizer: { enabled: true, runs: 200 } })).toThrow(/audited/);
 }, 120_000);
 
-test('the CREATE2 address is the one the package publishes for Sepolia and Hoodi', () => {
+test('the package publishes the CREATE2 address for every testnet, L1 and L2', () => {
   const addr = verifierAddress();
   expect(addr).toMatch(/^0x[0-9a-fA-F]{40}$/);
-  expect(VERIFIER_ADDRESSES[11155111]).toBe(addr);
-  expect(VERIFIER_ADDRESSES[560048]).toBe(addr);
+  // Sepolia, Hoodi, Base Sepolia, OP Sepolia, Arbitrum Sepolia
+  expect(Object.keys(VERIFIER_ADDRESSES).map(Number).sort((a, b) => a - b)).toEqual([84532, 421614, 560048, 11155111, 11155420]);
+  for (const a of Object.values(VERIFIER_ADDRESSES)) expect(a).toBe(addr);
 }, 120_000);

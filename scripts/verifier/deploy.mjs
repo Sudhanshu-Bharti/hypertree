@@ -1,21 +1,24 @@
 // Deploys the audited leanSPHINCS verifier through the CREATE2 deployer, or reports that it is already there.
-//   node scripts/verifier/deploy.mjs <sepolia|hoodi> [--broadcast]
+//   node scripts/verifier/deploy.mjs <sepolia|hoodi|base-sepolia|op-sepolia|arbitrum-sepolia> [--broadcast]
 // Env: DEPLOYER_KEY (only needed with --broadcast), RPC_URL (optional). Without --broadcast nothing is sent.
 import { createPublicClient, createWalletClient, http, bytesToHex, concat, formatEther } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { sepolia, hoodi } from 'viem/chains';
+import { sepolia, hoodi, baseSepolia, optimismSepolia, arbitrumSepolia } from 'viem/chains';
 import { buildAudited } from './build.mjs';
 import { CREATE2_DEPLOYER, SALT, verifierAddress } from './address.mjs';
 
 const CHAINS = {
   sepolia: { chain: sepolia, rpc: 'https://ethereum-sepolia-rpc.publicnode.com' },
   hoodi: { chain: hoodi, rpc: 'https://ethereum-hoodi-rpc.publicnode.com' },
+  'base-sepolia': { chain: baseSepolia, rpc: 'https://base-sepolia-rpc.publicnode.com' },
+  'op-sepolia': { chain: optimismSepolia, rpc: 'https://optimism-sepolia-rpc.publicnode.com' },
+  'arbitrum-sepolia': { chain: arbitrumSepolia, rpc: 'https://arbitrum-sepolia-rpc.publicnode.com' },
 };
 
 const [network, flag] = process.argv.slice(2);
 const target = CHAINS[network];
 if (!target) {
-  console.error('usage: node scripts/verifier/deploy.mjs <sepolia|hoodi> [--broadcast]');
+  console.error(`usage: node scripts/verifier/deploy.mjs <${Object.keys(CHAINS).join('|')}> [--broadcast]`);
   process.exit(2);
 }
 const broadcast = flag === '--broadcast';

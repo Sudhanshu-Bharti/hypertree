@@ -1,10 +1,12 @@
 import { createPublicClient, http } from 'viem';
-import { hoodi, sepolia } from 'viem/chains';
 import { VERIFIER_ADDRESSES } from '@quantum-sign/core';
 
 export const NETWORKS = {
-  11155111: { name: 'Sepolia', chain: sepolia, rpc: 'https://ethereum-sepolia-rpc.publicnode.com', explorer: 'https://sepolia.etherscan.io' },
-  560048: { name: 'Hoodi', chain: hoodi, rpc: 'https://ethereum-hoodi-rpc.publicnode.com', explorer: 'https://hoodi.etherscan.io' },
+  11155111: { name: 'Sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com' },
+  560048: { name: 'Hoodi', rpc: 'https://ethereum-hoodi-rpc.publicnode.com' },
+  84532: { name: 'Base Sepolia', rpc: 'https://base-sepolia-rpc.publicnode.com' },
+  11155420: { name: 'OP Sepolia', rpc: 'https://optimism-sepolia-rpc.publicnode.com' },
+  421614: { name: 'Arbitrum Sepolia', rpc: 'https://arbitrum-sepolia-rpc.publicnode.com' },
 } as const;
 export type ChainId = keyof typeof NETWORKS;
 
@@ -15,7 +17,7 @@ export async function onchainVerify(chainId: ChainId, calldata: `0x${string}`, {
   const net = NETWORKS[chainId];
   const to = VERIFIER_ADDRESSES[chainId];
   if (!to) return 'not-deployed';
-  const client = createPublicClient({ chain: net.chain, transport: http(net.rpc, { timeout: timeoutMs, retryCount: 0 }) });
+  const client = createPublicClient({ transport: http(net.rpc, { timeout: timeoutMs, retryCount: 0 }) });
   const deadline = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs));
   try {
     const code = await Promise.race([client.getCode({ address: to }), deadline]);

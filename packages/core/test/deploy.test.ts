@@ -78,6 +78,16 @@ test('reports an existing audited deployment and checks it with a fresh signatur
   expect(r.status).toBe(0);
 }, 90_000);
 
+test.each([
+  ['base-sepolia', 84532],
+  ['op-sepolia', 11155420],
+  ['arbitrum-sepolia', 421614],
+])('knows the L2 testnet %s (chain id %i)', async (network, chainId) => {
+  const r = await deploy({ chainId, verifier: RUNTIME }, [network]);
+  expect(r.out).toContain(`already deployed at 0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c on ${network}`);
+  expect(r.status).toBe(0);
+}, 90_000);
+
 test('address.mjs prints the verifier address when run directly', async () => {
   const r = await run([script('address.mjs')]);
   expect(r.out.trim().toLowerCase()).toBe(VERIFIER);

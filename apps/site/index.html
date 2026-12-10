@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>quantum-sign: try Ethereum’s post-quantum signature in your browser</title>
-    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it in your browser and against a verifier contract on Sepolia and Hoodi. Plus an npm package to do the same in your app.">
+    <meta name="description" content="Make a leanSPHINCS key, sign a message and check it in your browser and against a verifier contract on five testnets, with the live cost of one check on Ethereum and three rollups. Plus an npm package to do the same in your app.">
     <meta name="theme-color" content="#111418">
     <meta property="og:type" content="website">
     <meta property="og:title" content="quantum-sign: try Ethereum’s post-quantum signature">
@@ -36,7 +36,7 @@
         <div class="container hero__inner">
           <div class="hero__text">
             <h1>Try a <span class="nowrap">post-quantum</span> signature for Ethereum</h1>
-            <p class="lead">leanSPHINCS: a hash-based candidate for signing Ethereum transactions once quantum computers break ECDSA.</p>
+            <p class="lead">leanSPHINCS: a hash-based candidate for signing transactions once quantum computers break ECDSA.</p>
             <div class="actions">
               <button class="btn btn--primary" type="button" data-action="focus-message">Sign your own</button>
               <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><span class="visually-hidden">Copy </span><code>npm i @quantum-sign/core</code></button>
@@ -101,29 +101,42 @@
         <div class="container onchain__grid">
           <div>
             <h2 id="onchain-head">A contract can check it too</h2>
-            <p class="onchain__lead">The same verifier is deployed on two Ethereum testnets. Checking costs you nothing: it is a read-only call, no wallet and no gas.</p>
-            <p class="reading measured">82<span class="reading__comma">,</span>988</p>
-            <p class="reading__unit">gas at most when a transaction runs the check, upstream’s worst case</p>
+            <p class="onchain__lead">Five testnets: two for Ethereum, three rollups. Checking is a read-only call: no wallet, no gas.</p>
+            <p class="reading measured">250<span class="reading__comma">,</span>000</p>
+            <p class="reading__unit">gas, roughly, for an Ethereum transaction carrying one signature. The 5,646 bytes cost most of it, not the check.</p>
           </div>
           <div>
             <table class="networks">
-              <thead><tr><th scope="col">Network</th><th scope="col">Verifier</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+              <thead><tr><th scope="col">Network</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
               <tbody>
                 <tr data-chain="11155111">
-                  <th scope="row">Sepolia</th>
-                  <td><a class="measured" href="https://sepolia.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c" aria-label="Verifier on Sepolia, 0xd89b…987c, on Etherscan">0xd89b…987c</a></td>
+                  <th scope="row"><a href="https://sepolia.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Sepolia<span class="visually-hidden">, the verifier on Etherscan</span></a></th>
                   <td><output class="chip" role="status">not checked</output></td>
-                  <td><button class="btn" type="button" data-action="verify-chain">Check on Sepolia</button></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on Sepolia</span></button></td>
                 </tr>
                 <tr data-chain="560048">
-                  <th scope="row">Hoodi</th>
-                  <td><a class="measured" href="https://hoodi.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c" aria-label="Verifier on Hoodi, 0xd89b…987c, on Etherscan">0xd89b…987c</a></td>
+                  <th scope="row"><a href="https://hoodi.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Hoodi<span class="visually-hidden">, the verifier on Etherscan</span></a></th>
                   <td><output class="chip" role="status">not checked</output></td>
-                  <td><button class="btn" type="button" data-action="verify-chain">Check on Hoodi</button></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on Hoodi</span></button></td>
+                </tr>
+                <tr data-chain="84532">
+                  <th scope="row"><a href="https://sepolia.basescan.org/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Base Sepolia<span class="visually-hidden">, the verifier on Basescan</span></a></th>
+                  <td><output class="chip" role="status">not checked</output></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on Base Sepolia</span></button></td>
+                </tr>
+                <tr data-chain="11155420">
+                  <th scope="row"><a href="https://sepolia-optimism.etherscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">OP Sepolia<span class="visually-hidden">, the verifier on Etherscan</span></a></th>
+                  <td><output class="chip" role="status">not checked</output></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on OP Sepolia</span></button></td>
+                </tr>
+                <tr data-chain="421614">
+                  <th scope="row"><a href="https://sepolia.arbiscan.io/address/0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c">Arbitrum Sepolia<span class="visually-hidden">, the verifier on Arbiscan</span></a></th>
+                  <td><output class="chip" role="status">not checked</output></td>
+                  <td><button class="btn" type="button" data-action="verify-chain">Check<span class="visually-hidden"> on Arbitrum Sepolia</span></button></td>
                 </tr>
               </tbody>
             </table>
-            <p class="onchain__note">The bytecode at this address matches, byte for byte, the bytecode <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies.</p>
+            <p class="onchain__note">One address on all five, <span class="measured">0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c</span>, with bytecode matching, byte for byte, what <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies.</p>
           </div>
         </div>
       </section>
@@ -138,7 +151,7 @@
               <tr><th scope="row">Signature</th><td data-label="ECDSA" class="win measured">65 B</td><td data-label="leanSPHINCS" class="measured">5,646 B</td></tr>
               <tr><th scope="row">Public key</th><td data-label="ECDSA" class="measured">64 B</td><td data-label="leanSPHINCS" class="win measured">36 B</td></tr>
               <tr><th scope="row">A large quantum computer</th><td data-label="ECDSA">Breaks it</td><td data-label="leanSPHINCS" class="win">Does not: hash functions only</td></tr>
-              <tr><th scope="row">Check on chain</th><td data-label="ECDSA" class="win measured">3,000 gas</td><td data-label="leanSPHINCS" class="measured">≤ 82,988 gas</td></tr>
+              <tr><th scope="row">Smallest transaction on Ethereum</th><td data-label="ECDSA" class="win measured">21,000 gas</td><td data-label="leanSPHINCS" class="measured">≈ 250,000 gas</td></tr>
               <tr><th scope="row">Signatures per key</th><td data-label="ECDSA" class="win">No limit</td><td data-label="leanSPHINCS" class="measured">340,000</td></tr>
             </tbody>
           </table>
@@ -149,12 +162,33 @@
         <div class="container status__grid">
           <h2 id="status-head">Under audit, testnet only, never stored</h2>
           <dl class="rows">
-            <div><dt>The scheme</dt><dd>As <a href="https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19">ethereum/lean-sphincs</a> specifies it at commit <span class="measured">1758c48</span>, under upstream audit.</dd></div>
+            <div><dt>The scheme</dt><dd><a href="https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19">ethereum/lean-sphincs</a> at commit <span class="measured">1758c48</span>, under upstream audit.</dd></div>
             <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> still names an older 7,740&nbsp;B parameter set. Which one ships is open.</dd></div>
             <div><dt>The message</dt><dd>Ours, not a standard: SHAKE256 of <span class="nowrap">“quantum-sign:v1:”</span> and your text, 36 bytes.</dd></div>
-            <div><dt>Your key</dt><dd>Held in this tab’s memory. Never stored or sent.</dd></div>
-            <div><dt>Funds</dt><dd>Testnet only.</dd></div>
+            <div><dt>Your key</dt><dd>Only in this tab’s memory. Never stored or sent.</dd></div>
           </dl>
+        </div>
+      </section>
+
+      <section class="price" id="price" aria-labelledby="price-head">
+        <div class="container price__grid">
+          <div>
+            <h2 id="price-head">What one check costs right now</h2>
+            <p class="reading measured" id="price-best">…</p>
+            <p class="reading__unit" id="price-best-unit">not priced yet</p>
+          </div>
+          <div>
+            <table class="prices">
+              <thead><tr><th scope="col"><span class="visually-hidden">Network</span></th><th scope="col"><span class="visually-hidden">Cost of one check</span></th><th scope="col"><span class="visually-hidden">Against Ethereum</span></th></tr></thead>
+              <tbody>
+                <tr data-price="ethereum"><th scope="row">Ethereum</th><td class="usd measured">…</td><td class="ratio"></td></tr>
+                <tr data-price="base"><th scope="row">Base</th><td class="usd measured">…</td><td class="ratio win"></td></tr>
+                <tr data-price="optimism"><th scope="row">OP Mainnet</th><td class="usd measured">…</td><td class="ratio win"></td></tr>
+                <tr data-price="arbitrum"><th scope="row">Arbitrum One</th><td class="usd measured">…</td><td class="ratio win"></td></tr>
+              </tbody>
+            </table>
+            <p class="price__note">Read live. Rollups: the same gas plus a data fee. ETH price: Chainlink.</p>
+          </div>
         </div>
       </section>
 

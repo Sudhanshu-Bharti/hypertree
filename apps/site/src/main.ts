@@ -1,6 +1,7 @@
 import { verify, verifierCalldata } from '@quantum-sign/core';
 import { NETWORKS, onchainVerify, type ChainId, type OnchainResult } from './chain';
 import { mountMap } from './map';
+import { mountPrices } from './price';
 import type { Request, Response } from './worker';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -36,6 +37,7 @@ function ask<T extends Ask['type']>(req: Extract<Ask, { type: T }>): Promise<Rep
 }
 
 const map = mountMap($('#map'), $<HTMLOutputElement>('#readout'));
+const prices = mountPrices($<HTMLTableElement>('.prices'), $('#price-best'), $('#price-best-unit'));
 const state: { publicKey?: Uint8Array; message?: Uint8Array; signature?: Uint8Array } = {};
 
 type Tone = 'ok' | 'bad' | 'cool' | 'idle';
@@ -90,6 +92,7 @@ async function sign(btn: HTMLButtonElement) {
     $<HTMLOutputElement>('#sign-ms').value = ms(r.ms);
     $('#map-msg').textContent = text;
     map.setSignature(r.signature);
+    prices.setCalldata(verifierCalldata(state.publicKey!, r.message, r.signature));
     resetChecks();
     await verifyLocal();
   } catch (e) {

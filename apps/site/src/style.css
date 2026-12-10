@@ -3,7 +3,7 @@
  * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, the page argues size is the cost of safety; the diff states the trade plainly instead of selling it */
 /* Hallmark · waive 44c · the byte map heading shows on the first screen · the visitor's own signature map is this page's signature, so it starts above the fold */
-/* Hallmark · sweep: Floor 0 FAIL · finish-review: subagent, fix, 8 resolved · then unslop polish + awwwards QA (critic 7.1, 11 fixes) */
+/* Hallmark · sweep: Floor 0 FAIL · finish-review: subagent, fix, 8 resolved · then unslop polish + awwwards QA (critic 7.1, 11 fixes) · rollup pricing section: sloplint 0 FAIL, 1 WARN (58, hero 94 words), axe 0 */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -121,12 +121,13 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .networks { width: 100%; border-collapse: collapse; }
 .networks th, .networks td { padding: var(--space-md) var(--space-sm) var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); text-align: left; vertical-align: middle; }
 .networks thead th { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); white-space: nowrap; }
-.networks tbody th { font-size: var(--text-title); font-weight: 500; }
-.networks a { white-space: nowrap; color: var(--color-ink-2); text-decoration-color: var(--color-rule-2); font-size: var(--text-sm); }
-.networks .btn { min-width: 10.5rem; }
+.networks tbody th { font-size: var(--text-title); font-weight: 500; white-space: nowrap; }
+.networks th a { white-space: nowrap; color: inherit; text-decoration-color: var(--color-rule-2); }
+.networks .btn { min-width: 6rem; white-space: nowrap; }
 .networks td:last-child { text-align: right; padding-right: 0; }
 .networks .chip { max-width: 22ch; }
 .onchain__note { margin-top: var(--space-lg); color: var(--color-muted); }
+.onchain__note .measured { color: var(--color-ink-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .onchain__note a, .rows a { padding-block: var(--space-3xs); color: var(--color-ink-2); text-decoration-color: var(--color-rule-2); }
 
 /* Against ECDSA: a diff */
@@ -142,6 +143,18 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .diff__table td { color: var(--color-ink-2); }
 .diff__table .win { background: var(--color-ok-soft); color: var(--color-ok); }
 .diff__table tr:last-child > * { border-bottom: 0; }
+
+/* Price: one check, priced live, the dollar figure carries the row */
+.price { padding-block: var(--section-gap-s); background: var(--color-paper-2); border-block: var(--rule-hair) solid var(--color-rule); }
+.price__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-3xl); align-items: start; }
+.prices { width: 100%; border-collapse: collapse; }
+.prices th, .prices td { padding: var(--space-md) var(--space-sm) var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); text-align: left; vertical-align: baseline; }
+.prices thead th { padding: 0; border: 0; }
+.prices tbody th { font-size: var(--text-title); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.prices .usd { font-size: var(--text-title); color: var(--color-ink); white-space: nowrap; font-variant-numeric: tabular-nums slashed-zero; }
+.prices .ratio { text-align: right; padding-right: 0; color: var(--color-ink-2); white-space: nowrap; }
+.prices .ratio.win { color: var(--color-ok); }
+.price__note { margin-top: var(--space-lg); color: var(--color-muted); }
 
 /* What this is: rows on a band */
 .band { color: var(--color-ink); background: var(--color-paper-3); border-block: var(--rule-hair) solid var(--color-rule); }
@@ -174,7 +187,12 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 @media (max-width: 60rem) {
   .masthead__bar { grid-template-columns: 1fr auto; }
   .masthead__links:first-child { display: none; }
-  .hero__inner, .onchain__grid, .status__grid, .install__grid { grid-template-columns: minmax(0, 1fr); }
+  .hero__inner, .onchain__grid, .price__grid, .status__grid, .install__grid { grid-template-columns: minmax(0, 1fr); }
+  .price__grid { gap: var(--space-2xl); }
+  .prices thead { display: none; }
+  .prices tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-md); padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .prices th, .prices td { border: 0; padding: 0; }
+  .prices .ratio { grid-column: 2; grid-row: 2; }
   .hero__inner { gap: var(--space-xl); }
   .console__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding: var(--space-md); }
   .console__title { min-height: 0; }
@@ -186,14 +204,13 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
   .networks thead { display: none; }
   .networks tr { display: grid; grid-template-columns: 1fr auto; gap: var(--space-xs); padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
   .networks th, .networks td { border: 0; padding: 0; }
+  .networks tbody th { grid-column: 1 / -1; }
   .diff__table thead { display: none; }
   .diff__table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: var(--rule-hair) solid var(--color-rule); }
   .diff__table tbody th { grid-column: 1 / -1; width: auto; border: 0; padding: var(--space-md) var(--space-md) var(--space-xs); }
   .diff__table td { width: auto; border: 0; font-size: var(--text-md); padding: var(--space-md); }
   .diff__table td::before { content: attr(data-label); display: block; margin-bottom: var(--space-2xs); font: 400 var(--text-xs)/1.3 var(--font-body); color: var(--color-muted); }
   .actions .btn { flex: 1 1 100%; }
-  .networks td:last-child { grid-column: 1 / -1; }
-  .networks td:last-child .btn { width: 100%; }
   .facts--wide { grid-template-columns: minmax(0, 1fr); }
   .rows > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
 }

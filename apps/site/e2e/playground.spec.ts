@@ -85,3 +85,78 @@ test('a failed WASM load is shown, frees the button, and a retry works', async (
   await newKey.click();
   await expect(page.locator('#pk')).toHaveText(/^[0-9a-f]{72}$/, { timeout: 20_000 });
 });
+
+test('the L2 testnets are listed and report a missing verifier plainly', async ({ page }) => {
+  await page.route('**/base-sepolia-rpc.publicnode.com/**', (route) => {
+    const { id } = route.request().postDataJSON();
+    return route.fulfill({ json: { jsonrpc: '2.0', id, result: '0x' } });
+  });
+  await page.goto('/');
+  await expect(page.locator('#local-result')).toHaveText('valid', { timeout: 20_000 });
+  for (const name of ['Sepolia', 'Hoodi', 'Base Sepolia', 'OP Sepolia', 'Arbitrum Sepolia']) {
+    await expect(page.getByRole('button', { name: `Check on ${name}`, exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Check on Base Sepolia' }).click();
+  await expect(page.locator('tr[data-chain="84532"] output')).toHaveText('verifier not yet deployed on this network', { timeout: 10_000 });
+});
+
+// Pinned answers for each mainnet RPC: ETH at $2,000; gas 2 gwei on Ethereum, 0.01 on Base, 0.001 on OP;
+// a 1e12 wei L1 data fee on Base and OP; Arbitrum 250,000 L1 gas at a 0.01 gwei base fee.
+const word = (n: bigint) => n.toString(16).padStart(64, '0');
+const PRICED: Record<string, { gasPrice?: bigint; calls: Record<string, string> }> = {
+  'ethereum-rpc.publicnode.com': {
+    gasPrice: 2_000_000_000n,
+    calls: { '0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419': '0x' + word(1n) + word(200_000_000_000n) + word(0n) + word(0n) + word(1n) },
+  },
+  'base-rpc.publicnode.com': { gasPrice: 10_000_000n, calls: { '0x420000000000000000000000000000000000000f': '0x' + word(1_000_000_000_000n) } },
+  'optimism-rpc.publicnode.com': { gasPrice: 1_000_000n, calls: { '0x420000000000000000000000000000000000000f': '0x' + word(1_000_000_000_000n) } },
+  'arbitrum-one-rpc.publicnode.com': { calls: { '0x00000000000000000000000000000000000000c8': '0x' + word(250_000n) + word(10_000_000n) + word(30_000_000_000n) } },
+};
+
+test('one check is priced live on Ethereum and three rollups', async ({ page }) => {
+  for (const [host, answers] of Object.entries(PRICED)) {
+    await page.route(`**/${host}/**`, (route) => {
+      const { id, method, params } = route.request().postDataJSON();
+      const result = method === 'eth_gasPrice' ? `0x${answers.gasPrice!.toString(16)}` : answers.calls[String(params[0].to).toLowerCase()];
+      return route.fulfill({ json: { jsonrpc: '2.0', id, result } });
+    });
+  }
+  await page.goto('/');
+  await expect(page.locator('#local-result')).toHaveText('valid', { timeout: 20_000 });
+  await page.locator('#price').scrollIntoViewIfNeeded();
+  const row = (net: string) => page.locator(`tr[data-price="${net}"]`);
+  await expect(row('ethereum').locator('.usd')).toHaveText('$1.00', { timeout: 10_000 });
+  await expect(row('base').locator('.usd')).toHaveText('$0.0070');
+  await expect(row('base').locator('.ratio')).toHaveText('143× cheaper');
+  await expect(row('optimism').locator('.usd')).toHaveText('$0.0025');
+  await expect(row('optimism').locator('.ratio')).toHaveText('400× cheaper');
+  await expect(row('arbitrum').locator('.usd')).toHaveText('$0.010');
+  await expect(row('arbitrum').locator('.ratio')).toHaveText('100× cheaper');
+  await expect(page.locator('#price-best')).toHaveText('$0.0025');
+  await expect(page.locator('#price-best-unit')).toHaveText('for one check on OP Mainnet, against $1.00 on Ethereum');
+});
+
+test('a network that cannot be priced says so and the others still price', async ({ page }) => {
+  for (const [host, answers] of Object.entries(PRICED)) {
+    await page.route(`**/${host}/**`, (route) => {
+      if (host.startsWith('base')) return route.abort();
+      const { id, method, params } = route.request().postDataJSON();
+      const result = method === 'eth_gasPrice' ? `0x${answers.gasPrice!.toString(16)}` : answers.calls[String(params[0].to).toLowerCase()];
+      return route.fulfill({ json: { jsonrpc: '2.0', id, result } });
+    });
+  }
+  await page.goto('/');
+  await expect(page.locator('#local-result')).toHaveText('valid', { timeout: 20_000 });
+  await page.locator('#price').scrollIntoViewIfNeeded();
+  await expect(page.locator('tr[data-price="base"] .usd')).toHaveText('couldn’t price', { timeout: 12_000 });
+  await expect(page.locator('tr[data-price="optimism"] .usd')).toHaveText('$0.0025');
+  await expect(page.locator('#price-best')).toHaveText('$0.0025');
+});
+
+test('when no network can be priced the headline figure says so', async ({ page }) => {
+  for (const host of Object.keys(PRICED)) await page.route(`**/${host}/**`, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('#local-result')).toHaveText('valid', { timeout: 20_000 });
+  await page.locator('#price').scrollIntoViewIfNeeded();
+  await expect(page.locator('#price-best-unit')).toHaveText('couldn’t reach any network to price a check', { timeout: 12_000 });
+});
