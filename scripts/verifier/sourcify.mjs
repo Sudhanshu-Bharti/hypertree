@@ -1,23 +1,29 @@
 // Submits the audited verifier's source to Sourcify for one chain and waits for the verdict.
-//   node scripts/verifier/sourcify.mjs <chainId> [creationTxHash]
+//   node scripts/verifier/sourcify.mjs <chainId> [creationTxHash] [--contract verifier|factory|token]
 import { auditedInput, buildAudited, solcVersion } from './build.mjs';
 import { verifierAddress } from './address.mjs';
+import { accountAddresses, accountInput, accountSolcVersion, buildAccount } from '../account/build.mjs';
 
 const API = 'https://sourcify.dev/server';
-const [chainId, creationTransactionHash] = process.argv.slice(2);
-if (!/^\d+$/.test(chainId ?? '')) {
-  console.error('usage: node scripts/verifier/sourcify.mjs <chainId> [creationTxHash]');
+const args = process.argv.slice(2);
+const at = args.indexOf('--contract');
+const contract = at >= 0 ? args.splice(at, 2)[1] : 'verifier';
+const [chainId, creationTransactionHash] = args;
+if (!/^\d+$/.test(chainId ?? '') || !['verifier', 'factory', 'token'].includes(contract)) {
+  console.error('usage: node scripts/verifier/sourcify.mjs <chainId> [creationTxHash] [--contract verifier|factory|token]');
   process.exit(2);
 }
-buildAudited(); // throws unless the input below still compiles to the audited bytecode
-const address = verifierAddress();
+const target = contract === 'verifier'
+  ? (buildAudited(), { address: verifierAddress(), input: auditedInput(), version: solcVersion(), id: 'LeanSphincs.sol:LeanSphincs' }) // buildAudited throws unless the input still compiles to the audited bytecode
+  : { address: accountAddresses()[contract], input: accountInput(), version: accountSolcVersion(), id: buildAccount()[contract].identifier };
+const { address } = target;
 const res = await fetch(`${API}/v2/verify/${chainId}/${address}`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({
-    stdJsonInput: auditedInput(),
-    compilerVersion: solcVersion(),
-    contractIdentifier: 'LeanSphincs.sol:LeanSphincs',
+    stdJsonInput: target.input,
+    compilerVersion: target.version,
+    contractIdentifier: target.id,
     ...(creationTransactionHash && { creationTransactionHash }),
   }),
 });
