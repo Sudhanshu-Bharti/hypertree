@@ -3,7 +3,7 @@
  * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, the page argues size is the cost of safety; the diff states the trade plainly instead of selling it */
 /* Hallmark · waive 44c · the byte map heading shows on the first screen · the visitor's own signature map is this page's signature, so it starts above the fold */
-/* Hallmark · sweep: Floor 0 FAIL · finish-review: subagent, fix, 8 resolved · then unslop polish + awwwards QA (critic 7.1, 11 fixes) · rollup pricing section: sloplint 0 FAIL, 1 WARN (58, hero 94 words), axe 0 */
+/* Hallmark · sweep: Floor 0 FAIL · finish-review: subagent, fix, 8 resolved · then unslop polish + awwwards QA (critic 7.1, 11 fixes) · rollup pricing section: sloplint 0 FAIL, 1 WARN (58, hero 94 words), axe 0 · account section: sloplint 0 FAIL, 2 WARN (58 at 93 words; F15 already on main), axe not run */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -96,6 +96,7 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .seed summary { cursor: pointer; color: var(--color-ink-2); }
 .seed summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .seed[open] { display: grid; gap: var(--space-sm); }
+.seed:not([open]) > :not(summary) { display: none; }
 .seed[open] summary { margin-bottom: var(--space-2xs); }
 
 /* The map */
@@ -129,6 +130,22 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .onchain__note { margin-top: var(--space-lg); color: var(--color-muted); }
 .onchain__note .measured { color: var(--color-ink-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .onchain__note a, .rows a { padding-block: var(--space-3xs); color: var(--color-ink-2); text-decoration-color: var(--color-rule-2); }
+
+/* The account: the key's own address set large, the send beside it */
+.account { padding-block: var(--section-gap); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.account__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-3xl); align-items: start; }
+.account__lead { margin-top: var(--space-md); color: var(--color-ink-2); max-width: 40ch; }
+.account__address { margin-top: var(--space-xl); }
+.account__address output { font-size: var(--text-title); line-height: 1.2; color: var(--color-muted); overflow-wrap: anywhere; }
+.account__address output[data-found] { color: var(--color-cool); }
+.account__send { display: grid; gap: var(--space-sm); justify-items: start; }
+.account__send > label { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+.account__send .field-row { justify-self: stretch; flex-wrap: wrap; }
+.account__send .input { flex: 1 1 28ch; font-size: var(--text-sm); }
+.account__result { justify-self: stretch; margin-top: var(--space-xs); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.account__result a { color: var(--color-ink); text-decoration-color: var(--color-rule-2); overflow-wrap: anywhere; }
+.account__note { margin-top: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); max-width: 52ch; }
+.seed .field-row { justify-self: stretch; }
 
 /* Against ECDSA: a diff */
 .diff { padding-block: var(--section-gap); }
@@ -187,7 +204,7 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 @media (max-width: 60rem) {
   .masthead__bar { grid-template-columns: 1fr auto; }
   .masthead__links:first-child { display: none; }
-  .hero__inner, .onchain__grid, .price__grid, .status__grid, .install__grid { grid-template-columns: minmax(0, 1fr); }
+  .hero__inner, .onchain__grid, .account__grid, .price__grid, .status__grid, .install__grid { grid-template-columns: minmax(0, 1fr); }
   .price__grid { gap: var(--space-2xl); }
   .prices thead { display: none; }
   .prices tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-md); padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
@@ -198,7 +215,7 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
   .console__title { min-height: 0; }
   .console .seed { padding: var(--space-md); }
   .code { min-height: 0; padding: var(--space-lg); font-size: var(--text-xs); }
-  .onchain__grid, .install__grid { gap: var(--space-2xl); }
+  .onchain__grid, .account__grid, .install__grid { gap: var(--space-2xl); }
   .map { padding: var(--space-md); }
   .map-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
   .networks thead { display: none; }

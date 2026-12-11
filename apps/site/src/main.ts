@@ -1,5 +1,6 @@
 import { verify, verifierCalldata } from '@quantum-sign/core';
 import { NETWORKS, onchainVerify, type ChainId, type OnchainResult } from './chain';
+import { mountAccount } from './account';
 import { mountMap } from './map';
 import { mountPrices } from './price';
 import type { Request, Response } from './worker';
@@ -39,6 +40,10 @@ function ask<T extends Ask['type']>(req: Extract<Ask, { type: T }>): Promise<Rep
 const map = mountMap($('#map'), $<HTMLOutputElement>('#readout'));
 const prices = mountPrices($<HTMLTableElement>('.prices'), $('#price-best'), $('#price-best-unit'));
 const state: { publicKey?: Uint8Array; message?: Uint8Array; signature?: Uint8Array } = {};
+const account = mountAccount($('#account'), {
+  signRaw: async (message) => (await ask({ type: 'signRaw', message })).signature,
+  publicKey: () => state.publicKey,
+});
 
 type Tone = 'ok' | 'bad' | 'cool' | 'idle';
 function setChip(el: HTMLOutputElement, text: string, tone: Tone) {
@@ -62,18 +67,29 @@ async function busy<T>(btn: HTMLButtonElement, work: () => Promise<T>): Promise<
   }
 }
 
-async function keygen(btn: HTMLButtonElement): Promise<boolean> {
+/** Everything that belongs to the current key: forgotten before a new key arrives. */
+function forgetKey() {
   Object.assign(state, { publicKey: undefined, message: undefined, signature: undefined });
   $<HTMLOutputElement>('#seed').value = '';
   $<HTMLOutputElement>('#sig-size').value = 'not yet';
   $<HTMLOutputElement>('#sign-ms').value = 'not yet';
   map.setSignature(null);
   resetChecks();
+  account.keyChanged();
+}
+
+function useKey(publicKey: Uint8Array, took: string) {
+  state.publicKey = publicKey;
+  $<HTMLOutputElement>('#pk').value = hex(publicKey);
+  $<HTMLOutputElement>('#keygen-ms').value = took;
+  account.keyChanged();
+}
+
+async function keygen(btn: HTMLButtonElement): Promise<boolean> {
+  forgetKey();
   try {
     const r = await busy(btn, () => ask({ type: 'keygen' }));
-    state.publicKey = r.publicKey;
-    $<HTMLOutputElement>('#pk').value = hex(r.publicKey);
-    $<HTMLOutputElement>('#keygen-ms').value = ms(r.ms);
+    useKey(r.publicKey, ms(r.ms));
     return true;
   } catch (e) {
     $<HTMLOutputElement>('#pk').value = `couldn’t make a key: ${reason(e)}`;
@@ -137,6 +153,21 @@ async function revealSeed(btn: HTMLButtonElement) {
   }
 }
 
+async function importSeed(btn: HTMLButtonElement) {
+  const status = $<HTMLOutputElement>('#seed-status');
+  const text = $<HTMLInputElement>('#seed-in').value.trim().replace(/^0x/i, '');
+  if (!/^[0-9a-f]{64}$/i.test(text)) return void (status.value = 'not a 32-byte seed');
+  const seed = Uint8Array.from(text.match(/../g)!, (b) => parseInt(b, 16));
+  try {
+    const r = await busy(btn, () => ask({ type: 'import', seed }));
+    forgetKey();
+    useKey(r.publicKey, 'from a seed');
+    status.value = 'using this seed';
+  } catch (e) {
+    status.value = reason(e);
+  }
+}
+
 async function copy(btn: HTMLButtonElement) {
   await navigator.clipboard?.writeText(btn.dataset.copy!).catch(() => undefined);
   btn.dataset.copied = 'true';
@@ -153,6 +184,8 @@ document.addEventListener('click', (e) => {
   else if (action === 'verify-local') void verifyLocal();
   else if (action === 'verify-chain') void verifyChain(btn);
   else if (action === 'seed') void revealSeed(btn);
+  else if (action === 'import') void importSeed(btn);
+  else if (action === 'account-send') void account.send();
   else if (action === 'focus-message') {
     const t = $<HTMLInputElement>('#text');
     t.focus();

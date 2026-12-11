@@ -22,6 +22,7 @@
         <nav class="masthead__links" aria-label="Page">
           <a href="#playground">Playground</a>
           <a href="#onchain">On chain</a>
+          <a href="#account">Account</a>
         </nav>
         <a class="wordmark" href="/" aria-label="quantum-sign, home">quantum-sign</a>
         <nav class="masthead__links masthead__links--end" aria-label="Elsewhere">
@@ -80,6 +81,12 @@
               <p>Anyone holding it can sign as this key. It never leaves this tab, and closing the tab forgets it.</p>
               <button class="btn" type="button" data-action="seed">Reveal seed</button>
               <output class="measured hex" id="seed"></output>
+              <label for="seed-in">Use a saved seed</label>
+              <div class="field-row">
+                <input class="input" id="seed-in" name="seed" type="text" autocomplete="off" spellcheck="false" maxlength="66" placeholder="64 hex characters">
+                <button class="btn" type="button" data-action="import">Use seed</button>
+              </div>
+              <output id="seed-status" role="status"></output>
             </details>
           </div>
         </div>
@@ -101,9 +108,9 @@
         <div class="container onchain__grid">
           <div>
             <h2 id="onchain-head">A contract can check it too</h2>
-            <p class="onchain__lead">Four testnets: Sepolia for Ethereum, and three rollups. Checking is a read-only call: no wallet, no gas.</p>
+            <p class="onchain__lead">A read-only call on four testnets: no wallet, no gas.</p>
             <p class="reading measured">250<span class="reading__comma">,</span>000</p>
-            <p class="reading__unit">gas, roughly, for an Ethereum transaction carrying one signature. The 5,646 bytes cost most of it, not the check.</p>
+            <p class="reading__unit">gas, roughly, for one signed Ethereum transaction. The bytes cost most of it.</p>
           </div>
           <div>
             <table class="networks">
@@ -131,7 +138,33 @@
                 </tr>
               </tbody>
             </table>
-            <p class="onchain__note">One address on all four, <span class="measured">0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c</span>, with bytecode matching, byte for byte, what <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies.</p>
+            <p class="onchain__note">One address on all four, byte for byte what <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a> formally verifies: <span class="measured">0xd89b7F9725fB8404b9125a89e54ED9B5D9de987c</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="account" id="account" aria-labelledby="account-head">
+        <div class="container account__grid">
+          <div>
+            <h2 id="account-head">Your <span class="nowrap">post-quantum</span> account</h2>
+            <p class="account__lead">On Base Sepolia, only this page’s key can move it. Pimlico pays the gas.</p>
+            <dl class="facts account__address">
+              <div><dt>Address</dt><dd><output class="measured hex" id="account-address">none yet</output></dd></div>
+            </dl>
+          </div>
+          <div class="account__send">
+            <label for="recipient">Send to</label>
+            <div class="field-row">
+              <input class="input" id="recipient" name="recipient" type="text" autocomplete="off" spellcheck="false" maxlength="42" value="0xADEEB6C8c69Cab1cffc2710E78abc6E85E0d2cCF">
+              <button class="btn btn--primary" type="button" data-action="account-send">Send 10 qDEMO</button>
+            </div>
+            <output class="chip" id="account-status" role="status">not sent</output>
+            <dl class="facts facts--inline account__result" id="account-result" hidden>
+              <div class="facts__wide"><dt>Transaction</dt><dd><a class="measured" id="account-tx" href="https://sepolia.basescan.org/">not yet</a></dd></div>
+              <div><dt>Gas used</dt><dd><output class="measured" id="account-gas"></output></dd></div>
+              <div><dt>On Base mainnet</dt><dd><output class="measured" id="account-cost"></output></dd></div>
+            </dl>
+            <p class="account__note">qDEMO has no value.</p>
           </div>
         </div>
       </section>

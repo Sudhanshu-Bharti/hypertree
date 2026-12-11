@@ -161,3 +161,9 @@ test('when no network can be priced the headline figure says so', async ({ page 
   await page.locator('#price').scrollIntoViewIfNeeded();
   await expect(page.locator('#price-best-unit')).toHaveText('couldn’t reach any network to price a check', { timeout: 12_000 });
 });
+
+test('without a Pimlico key the account section says sending is off', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#account-status')).toHaveText('Sending is off: no Pimlico key');
+  await expect(page.getByRole('button', { name: 'Send 10 qDEMO' })).toBeDisabled();
+});

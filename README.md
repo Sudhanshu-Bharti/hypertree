@@ -78,6 +78,41 @@ node scripts/verifier/sourcify.mjs 84532 <deploy tx hash>  # submits the audited
 
 The check itself runs about 81,800 gas. A transaction also pays for its calldata, and a signature's 5,860 bytes of calldata put it on [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623)'s floor: about 250,000 gas on Ethereum whatever the verifier does (253,575 measured on mainnet for one signature). Sepolia already runs a later fork with a higher calldata floor: the same check costs 394,303 gas there. Rollups charge for those bytes at a fraction of Ethereum's price, so the same check costs one to two orders of magnitude less there. The playground prices one check live on Ethereum, Base, OP Mainnet and Arbitrum One, counting rollups at the same gas plus their own data fee.
 
+## Post-quantum account
+
+[`contracts/account/QsAccount.sol`](contracts/account/QsAccount.sol) is an ERC-4337 v0.7 account whose only owner is a leanSPHINCS public key. `validateUserOp` passes the signature to the verifier above and moves nothing unless it checks out. A wrong or wrong-length signature returns "invalid" without reverting, so a bundler can simulate an operation with a stub signature. A stub stops the verifier at its first failed check, though, so the bundler's validation estimate comes out too low: pin `ACCOUNT_GAS` instead, the measured limit with over 35% to spare (150,000 gas, or 800,000 when the operation also deploys the account). The key's two halves are immutables, so validation reads no storage.
+
+What the key signs is 36 bytes: the EntryPoint's `userOpHash`, then the tag `QSA1`.
+
+```ts
+import { userOpMessage } from '@quantum-sign/core';
+
+const signature = key.sign(userOpMessage(userOpHash)); // 5,646 bytes, goes in userOp.signature
+```
+
+| Contract | Address, the same on all four testnets |
+|---|---|
+| `QsAccountFactory` | `0xfB0630870D8b63aFCf2AcBa5f82415eF27314F69` |
+| `QsDemoToken` (qDEMO) | `0x890b10C91Ef7c4c258905F4EDfdC55ccFCEeC8d1` |
+
+Both come from the CREATE2 deployer with salt 0, deployed on Sepolia, Base Sepolia, OP Sepolia and Arbitrum Sepolia, each an exact match on Sourcify. The factory's `getAddress(P, root)` gives a key's account address before it exists; the first operation deploys it. qDEMO is a test token with no value: anyone can mint up to 100 per call.
+
+```sh
+node scripts/account/deploy.mjs base-sepolia                       # dry run: what would deploy, and where
+node scripts/verifier/sourcify.mjs 84532 <deploy tx> --contract factory
+```
+
+Measured against EntryPoint v0.7 in an in-process EVM: the first operation, which deploys the account, mints and transfers qDEMO, uses 764,472 gas; a later one uses 147,644, both before calldata. The 5,646-byte signature adds its calldata cost on top, which is why the account belongs on a rollup.
+
+Live on Base Sepolia through Pimlico, the whole bundle transaction including the signature's calldata: a first send that deploys the account used 786,836 gas ([tx](https://sepolia.basescan.org/tx/0x8c1d184335f2a847e474c89924242b9c4180381cfb904d56d676bbcb5115800b)), and a second from the same account 313,004 ([tx](https://sepolia.basescan.org/tx/0xd0ab1502aaf75248e928f3e8aeeaa27e1f0250ea08fdbbf410bfa19a4037370f)).
+
+The playground sends from the visitor's own account on Base Sepolia through [Pimlico](https://pimlico.io), whose paymaster pays the gas. Put the key in `apps/site/.env.local`:
+
+```sh
+VITE_PIMLICO_API_KEY=...    # without it the playground shows the account address and sending is off
+VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
+```
+
 ## What is tested
 
 - Signatures match upstream's Python reference signer byte for byte (`vectors/`).
@@ -85,6 +120,8 @@ The check itself runs about 81,800 gas. A transaction also pays for its calldata
 - The audited bytecode rebuilds from source exactly, and its CREATE2 address matches the one the package exports.
 - The playground signs, checks locally, and reports an unreachable RPC without losing the local result (Playwright).
 - The playground prices a check from each network's own fee contract, and a network that cannot be reached says so while the rest still price (Playwright, mocked RPCs).
+- The account accepts only its key's signature through the real EntryPoint v0.7 bytecode (`handleOps`, in-process EVM): a tampered signature fails with AA24, a good one deploys the account and moves qDEMO.
+- The playground's operation is signed over its own `userOpHash` on Base Sepolia, a second send skips deployment, and refusals, bundler errors and an unreachable Pimlico are each shown (Playwright, mocked Pimlico).
 
 ## Status, plainly
 
