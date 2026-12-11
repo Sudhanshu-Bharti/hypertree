@@ -104,6 +104,8 @@ node scripts/verifier/sourcify.mjs 84532 <deploy tx> --contract factory
 
 Measured against EntryPoint v0.7 in an in-process EVM: the first operation, which deploys the account, mints and transfers qDEMO, uses 764,472 gas; a later one uses 147,644, both before calldata. The 5,646-byte signature adds its calldata cost on top, which is why the account belongs on a rollup.
 
+Live on Base Sepolia through Pimlico, the whole bundle transaction including the signature's calldata: a first send that deploys the account used 786,836 gas ([tx](https://sepolia.basescan.org/tx/0x8c1d184335f2a847e474c89924242b9c4180381cfb904d56d676bbcb5115800b)), and a second from the same account 313,004 ([tx](https://sepolia.basescan.org/tx/0xd0ab1502aaf75248e928f3e8aeeaa27e1f0250ea08fdbbf410bfa19a4037370f)).
+
 The playground sends from the visitor's own account on Base Sepolia through [Pimlico](https://pimlico.io), whose paymaster pays the gas. Put the key in `apps/site/.env.local`:
 
 ```sh
