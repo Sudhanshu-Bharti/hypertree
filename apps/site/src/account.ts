@@ -1,6 +1,6 @@
 // The visitor's post-quantum account on Base Sepolia: an ERC-4337 v0.7 account (contracts/account/QsAccount.sol) whose
 // only owner is the playground's leanSPHINCS key. Pimlico bundles the operation and its paymaster pays the gas.
-import { createPublicClient, defineChain, encodeFunctionData, HttpRequestError, http, isAddress, parseAbi, TimeoutError, toHex, type Hex } from 'viem';
+import { createPublicClient, decodeErrorResult, defineChain, encodeFunctionData, HttpRequestError, http, isAddress, parseAbi, TimeoutError, toHex, type Hex } from 'viem';
 import { createBundlerClient, createPaymasterClient, entryPoint07Abi, getUserOperationHash, toSmartAccount } from 'viem/account-abstraction';
 import { ACCOUNT_ADDRESSES, ACCOUNT_GAS, ENTRYPOINT_V07, PARAMS, userOpMessage } from '@quantum-sign/core';
 import { baseMainnetUsd } from './price';
@@ -40,8 +40,23 @@ const detail = (e: unknown) => {
 function explain(e: unknown): string {
   const refused = find(e, SponsorshipRefused);
   if (refused) return `sponsorship refused: ${refused.message}`;
-  if (unreachable(e)) return 'couldn’t reach Pimlico. Try again shortly.';
+  const failed = find(e, HttpRequestError);
+  if (failed?.status === 401 || failed?.status === 403) return 'Pimlico refused the API key';
+  if (unreachable(e)) {
+    const where = /pimlico/i.test((failed ?? find(e, TimeoutError))?.message ?? '') ? 'Pimlico' : 'Base Sepolia';
+    return `couldn’t reach ${where}. Try again shortly.`;
+  }
   return detail(e);
+}
+/** A revert reason as text: Error(string) and Panic are decoded, anything else stays hex. */
+function revertText(reason: string | undefined): string {
+  if (!reason || reason === '0x') return 'no reason given';
+  try {
+    const { errorName, args } = decodeErrorResult({ abi: [], data: reason as Hex });
+    return errorName === 'Error' ? String(args?.[0]) : `${errorName}(${(args ?? []).join(', ')})`;
+  } catch {
+    return reason;
+  }
 }
 
 const short = (hash: Hex) => `${hash.slice(0, 10)}…${hash.slice(-4)}`;
@@ -62,6 +77,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
   const client = createPublicClient({ chain: baseSepolia, transport: http(undefined, { timeout: 15_000, retryCount: 0 }) });
   const pimlico = KEY ? `https://api.pimlico.io/v2/84532/rpc?apikey=${encodeURIComponent(KEY)}` : undefined;
   let generation = 0; // bumps on every key change; answers for an older key are dropped
+  const deployed = new Set<Hex>(); // accounts this page saw deployed; the public RPC can lag behind the bundler
 
   const setStatus = (text: string, tone: 'ok' | 'bad' | 'cool' | 'idle') => {
     status.value = text;
@@ -69,7 +85,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
   };
   const reset = () => {
     result.hidden = true;
-    button.disabled = !pimlico;
+    button.disabled = !pimlico || !deps.publicKey();
     setStatus(pimlico ? 'not sent' : 'Sending is off: no Pimlico key', 'idle');
   };
   reset();
@@ -81,7 +97,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
       client,
       entryPoint: { abi: entryPoint07Abi, address: ENTRYPOINT_V07, version: '0.7' },
       getAddress: async () => sender,
-      getFactoryArgs: async () => ({ factory: ACCOUNT_ADDRESSES.factory, factoryData: encodeFunctionData({ abi: FACTORY_ABI, functionName: 'createAccount', args: [P, rootWord] }) }),
+      getFactoryArgs: async () => deployed.has(sender) ? { factory: undefined, factoryData: undefined } : ({ factory: ACCOUNT_ADDRESSES.factory, factoryData: encodeFunctionData({ abi: FACTORY_ABI, functionName: 'createAccount', args: [P, rootWord] }) }),
       encodeCalls: async (calls) =>
         encodeFunctionData({ abi: ACCOUNT_ABI, functionName: 'executeBatch', args: [calls.map((c) => ({ to: c.to, value: c.value ?? 0n, data: c.data ?? '0x' }))] }),
       // Right length, random bytes: the account answers "invalid" without reverting, and calldata gas and the L1 fee are
@@ -127,6 +143,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
   async function send() {
     const to = recipient.value.trim();
     if (!isAddress(to, { strict: false })) return setStatus('not an address', 'bad');
+    if (!isAddress(to)) return setStatus('the capital letters don’t match this address’s checksum', 'bad');
     const publicKey = deps.publicKey();
     if (!pimlico || !publicKey) return;
     const mine = generation;
@@ -142,7 +159,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
         try {
           return await fn(...a);
         } catch (e) {
-          if (unreachable(e)) throw e;
+          if (unreachable(e) || /\bAA\d\d\b/.test(detail(e))) throw e; // AA codes are the account's or EntryPoint's, not a refusal
           throw new SponsorshipRefused(detail(e));
         }
       };
@@ -166,8 +183,9 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
       sent = await bundler.sendUserOperation({ calls });
       if (!live()) return;
       const receipt = await bundler.waitForUserOperationReceipt({ hash: sent, timeout: 60_000 });
+      deployed.add(account.address); // validation ran, so the account exists even if the calls reverted
       if (!live()) return;
-      if (!receipt.success) return setStatus(`reverted: ${receipt.reason ?? 'no reason given'}`, 'bad');
+      if (!receipt.success) return setStatus(`reverted: ${revertText(receipt.reason)}`, 'bad');
       const { transactionHash, gasUsed, blockNumber } = receipt.receipt;
       setStatus(`included in block ${blockNumber.toLocaleString('en-US')}`, 'ok');
       tx.href = `${EXPLORER}/tx/${transactionHash}`;
@@ -184,7 +202,7 @@ export function mountAccount(root: HTMLElement, deps: Deps) {
       else if (sent) setStatus(`sent as ${short(sent)}; couldn’t confirm it yet`, 'cool');
       else setStatus(explain(e), 'bad');
     } finally {
-      if (live()) button.disabled = !pimlico;
+      if (live()) button.disabled = !pimlico || !deps.publicKey();
     }
   }
 
