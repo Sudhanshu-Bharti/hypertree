@@ -95,7 +95,7 @@ const signature = key.sign(userOpMessage(userOpHash)); // 5,646 bytes, goes in u
 | `QsAccountFactory` | `0xfB0630870D8b63aFCf2AcBa5f82415eF27314F69` |
 | `QsDemoToken` (qDEMO) | `0x890b10C91Ef7c4c258905F4EDfdC55ccFCEeC8d1` |
 
-Both come from the CREATE2 deployer with salt 0, and are not broadcast yet. The factory's `getAddress(P, root)` gives a key's account address before it exists; the first operation deploys it. qDEMO is a test token with no value: anyone can mint up to 100 per call.
+Both come from the CREATE2 deployer with salt 0, deployed on Sepolia, Base Sepolia, OP Sepolia and Arbitrum Sepolia, each an exact match on Sourcify. The factory's `getAddress(P, root)` gives a key's account address before it exists; the first operation deploys it. qDEMO is a test token with no value: anyone can mint up to 100 per call.
 
 ```sh
 node scripts/account/deploy.mjs base-sepolia                       # dry run: what would deploy, and where
