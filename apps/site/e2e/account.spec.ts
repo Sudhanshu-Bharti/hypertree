@@ -1,7 +1,7 @@
 // The post-quantum account section, with Pimlico (bundler + paymaster), Base Sepolia and the price sources mocked.
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { ACCOUNT_GAS, generateKey, userOpMessage, verify } from '@quantum-sign/core';
-import { hexToBytes } from 'viem';
+import { encodeErrorResult, hexToBytes, parseAbi } from 'viem';
 import { formatUserOperation, getUserOperationHash } from 'viem/account-abstraction';
 
 const ACCOUNT = '0x1111111111111111111111111111111111111111';
@@ -11,7 +11,7 @@ const TX_HASH = '0x' + 'cd'.repeat(32);
 const word = (n: bigint | string) => (typeof n === 'string' ? n.slice(2).toLowerCase().padStart(64, '0') : n.toString(16).padStart(64, '0'));
 const hex = (n: bigint) => `0x${n.toString(16)}`;
 
-type Opts = { deployed?: boolean; bundler?: (method: string, params: unknown[]) => { result?: unknown; error?: { code: number; message: string } } | 'abort' | undefined; sendDelayMs?: number };
+type Opts = { deployed?: boolean; bundler?: (method: string, params: unknown[]) => { result?: unknown; error?: { code: number; message: string } } | 'abort' | undefined; sendDelayMs?: number; pimlicoStatus?: number; rpcDown?: () => boolean; receipt?: Record<string, unknown> };
 
 async function mock(page: Page, opts: Opts = {}) {
   const sent: Record<string, unknown>[] = [];
@@ -21,6 +21,7 @@ async function mock(page: Page, opts: Opts = {}) {
   await page.route('**/api.pimlico.io/**', async (route) => {
     const { id, method, params } = route.request().postDataJSON();
     calls.push({ method, params });
+    if (opts.pimlicoStatus) return route.fulfill({ status: opts.pimlicoStatus, body: 'Unauthorized' });
     const custom = opts.bundler?.(method, params);
     if (custom === 'abort') return route.abort();
     if (custom) return reply(route, id, custom);
@@ -36,6 +37,7 @@ async function mock(page: Page, opts: Opts = {}) {
       : method === 'eth_getUserOperationReceipt' ? {
           userOpHash: OP_HASH, entryPoint: '0x0000000071727De22E5E9d8BAf0edAc6f37da032', sender: ACCOUNT, nonce: '0x0', paymaster: PAYMASTER,
           actualGasCost: hex(400_000_000_000n), actualGasUsed: hex(400_000n), success: true, reason: '0x', logs: [],
+          ...opts.receipt,
           receipt: { transactionHash: TX_HASH, transactionIndex: '0x0', blockHash: '0x' + 'ef'.repeat(32), blockNumber: '0x1234', from: '0x' + '33'.repeat(20), to: '0x0000000071727De22E5E9d8BAf0edAc6f37da032', cumulativeGasUsed: hex(412_345n), gasUsed: hex(412_345n), effectiveGasPrice: hex(1_000_000n), contractAddress: null, logs: [], logsBloom: '0x' + '00'.repeat(256), status: '0x1', type: '0x2' },
         }
       : null;
@@ -46,6 +48,7 @@ async function mock(page: Page, opts: Opts = {}) {
   await page.route('**/base-sepolia-rpc.publicnode.com/**', async (route) => {
     const { id, method, params } = route.request().postDataJSON();
     calls.push({ method: `base-sepolia:${method}`, params });
+    if (opts.rpcDown?.()) return route.abort();
     const to = String(params?.[0]?.to ?? '').toLowerCase();
     const result =
       method === 'eth_chainId' ? '0x14a34'
@@ -185,4 +188,71 @@ test('a saved seed brings back the same key; a bad one is refused', async ({ pag
   await page.getByRole('button', { name: 'Use seed' }).click();
   await expect(page.locator('#seed-status')).toHaveText('not a 32-byte seed');
   await expect(page.locator('#pk')).toHaveText(expected);
+});
+
+test('an address with a broken checksum is refused before signing', async ({ page }) => {
+  const { calls } = await mock(page);
+  await ready(page);
+  await page.getByLabel('Send to').fill('0xadeeb6c8c69Cab1cffc2710E78abc6E85E0d2cCF');
+  await send(page).click();
+  await expect(page.locator('#account-status')).toHaveText('the capital letters don’t match this address’s checksum');
+  expect(calls.some((c) => c.method.startsWith('pm_') || c.method === 'eth_sendUserOperation')).toBe(false);
+});
+
+test('a key Pimlico refuses says so, not "try again"', async ({ page }) => {
+  await mock(page, { pimlicoStatus: 401 });
+  await ready(page);
+  await send(page).click();
+  await expect(page.locator('#account-status')).toHaveText('Pimlico refused the API key', { timeout: 30_000 });
+});
+
+test('Base Sepolia going down is not blamed on Pimlico', async ({ page }) => {
+  let down = false;
+  await mock(page, { rpcDown: () => down });
+  await ready(page);
+  await expect(page.locator('#account-address')).toHaveText(ACCOUNT);
+  down = true;
+  await send(page).click();
+  await expect(page.locator('#account-status')).toHaveText('couldn’t reach Base Sepolia. Try again shortly.', { timeout: 30_000 });
+});
+
+test('an account error from the paymaster is not called a refused sponsorship', async ({ page }) => {
+  await mock(page, { bundler: (m) => (m === 'pm_getPaymasterData' ? { error: { code: -32500, message: 'AA23 reverted (or OOG)' } } : undefined) });
+  await ready(page);
+  await send(page).click();
+  await expect(page.locator('#account-status')).toContainText('AA23 reverted', { timeout: 30_000 });
+  await expect(page.locator('#account-status')).not.toContainText('sponsorship refused');
+});
+
+test('Send is off while a new key is being made', async ({ page }) => {
+  await mock(page);
+  await ready(page);
+  await expect(send(page)).toBeEnabled();
+  const offDuringKeygen = await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('[data-action="keygen"]')!.click();
+    return document.querySelector<HTMLButtonElement>('[data-action="account-send"]')!.disabled;
+  });
+  expect(offDuringKeygen).toBe(true);
+  await expect(page.locator('#pk')).toHaveText(/^[0-9a-f]{72}$/, { timeout: 20_000 });
+  await expect(send(page)).toBeEnabled();
+});
+
+test('a reverted operation shows its reason as text', async ({ page }) => {
+  const reason = encodeErrorResult({ abi: parseAbi(['error Error(string)']), errorName: 'Error', args: ['qDEMO: at most 100 per mint'] });
+  await mock(page, { receipt: { success: false, reason } });
+  await ready(page);
+  await send(page).click();
+  await expect(page.locator('#account-status')).toHaveText('reverted: qDEMO: at most 100 per mint', { timeout: 30_000 });
+});
+
+test('a send right after the deploying one leaves out the factory, even if the RPC still sees no code', async ({ page }) => {
+  const { sent } = await mock(page, { deployed: false });
+  await ready(page);
+  await send(page).click();
+  await expect(page.locator('#account-status')).toHaveText(/included/, { timeout: 30_000 });
+  await send(page).click();
+  await expect.poll(() => sent.length, { timeout: 30_000 }).toBe(2);
+  expect(sent[0].factory).toBeTruthy();
+  expect(sent[1].factory ?? null).toBeNull();
+  expect(BigInt(sent[1].verificationGasLimit as string)).toBe(ACCOUNT_GAS.verification);
 });
