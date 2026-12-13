@@ -67,6 +67,7 @@ async function prfOf(credentialId: Bytes): Promise<ArrayBuffer> {
 
 /** Makes a passkey for this key and stores the seed encrypted under it. Throws NoPrf if the passkey can't encrypt. */
 export async function save(seed: Uint8Array, publicKey: Uint8Array): Promise<void> {
+  if (read()) throw new Error('a key is already kept on this device');
   const cred = (await navigator.credentials.create({
     publicKey: {
       rp: { name: 'quantum-sign' },

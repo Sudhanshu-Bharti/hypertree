@@ -120,7 +120,7 @@ VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
 - **Rows.** Each row is an authenticator and a scope. [`LeanSphincsAuthenticator`](contracts/account/LeanSphincsAuthenticator.sol) checks leanSPHINCS keys (id `keccak256(pk)`); scope 0 is an admin that can sign operations. `setActors`, called by the account itself, adds and removes rows, so a key can be rotated; the last admin can't be removed.
 - **Signing.** `userOp.signature` is the authenticator's address, the 36-byte public key and the 5,646-byte signature, 5,702 bytes in all. The key signs the `userOpHash` followed by four zero bytes, the message PACE fixes for leanSPHINCS.
 - **Limit.** The account counts leanSPHINCS signatures and refuses any past 340,000, the scheme's limit per key. Rotate before then.
-- **Recovery.** An optional ECDSA address in scope 1 can start a recovery that names a new admin key; it takes effect after 3 days, and any admin can cancel it in between.
+- **Recovery.** An optional ECDSA address in scope 1 can start a recovery that names a new admin key; it takes effect after 3 days, and any admin can cancel it in between, or remove the recovery row, which stops it too.
 - **EIP-1271.** `isValidSignature` accepts an admin's signature over `replaySafeHash(hash)`, which binds the chain and the account.
 - **Upgrades.** `migrate`, called by the account itself, moves it to a new implementation, so a change of parameter set doesn't strand an account.
 
@@ -136,8 +136,8 @@ Pin `ACCOUNT_V2_GAS` for verification (150,000, or 500,000 when the operation de
 | Contract | Address, from the CREATE2 deployer with salt 0 |
 |---|---|
 | `LeanSphincsAuthenticator` | `0x81b50A6597Cf8a8A26baF9c6ac68Ac4dc12A0637` |
-| `QsAccountV2` (implementation) | `0xAcCa6F1749aac326B5742d9cEe9A907514D2d362` |
-| `QsAccountV2Factory` | `0xD7f9b93Da840a6BFF5d133165d67E5E1E2562665` |
+| `QsAccountV2` (implementation) | `0xFe8bEA1dAbFD3AeeE84D8f75676aE74AF9Cb991d` |
+| `QsAccountV2Factory` | `0x6428E047b1856A9F74b30E44534a9bb6a59BFc38` |
 
 Not broadcast yet. v1 stays deployed and works as before.
 

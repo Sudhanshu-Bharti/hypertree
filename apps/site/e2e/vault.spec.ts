@@ -84,3 +84,18 @@ test('signing with the saved key counts, on this device', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign', exact: true }).click();
   await expect(vaultStatus(page)).toHaveText(/^kept on this device, 2 signatures$/);
 });
+
+test('while a key is kept, Keep is off: a new key can’t overwrite it, nor a second Keep reset its count', async ({ page }) => {
+  await authenticator(page);
+  await ready(page);
+  await save(page);
+  const keep = page.getByRole('button', { name: 'Keep on this device' });
+  await expect(keep).toBeHidden();
+  const saved = (await page.locator('#pk').textContent())!;
+  await page.getByRole('button', { name: 'New key' }).click();
+  await expect(page.locator('#pk')).not.toHaveText(saved, { timeout: 20_000 });
+  await expect(page.locator('#pk')).toHaveText(/^[0-9a-f]{72}$/, { timeout: 20_000 });
+  await expect(vaultStatus(page)).toHaveText('another key is kept on this device');
+  await expect(keep).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('quantum-sign:vault')!).publicKey)).toBe(saved);
+});

@@ -39,8 +39,8 @@ export const ACCOUNT_GAS = { verification: 150_000n, verificationDeploy: 800_000
 /** Where v2's leanSPHINCS authenticator, account implementation and factory land (CREATE2 deployer, salt 0). */
 export const ACCOUNT_V2 = {
   authenticator: '0x81b50A6597Cf8a8A26baF9c6ac68Ac4dc12A0637',
-  implementation: '0xAcCa6F1749aac326B5742d9cEe9A907514D2d362',
-  factory: '0xD7f9b93Da840a6BFF5d133165d67E5E1E2562665',
+  implementation: '0xFe8bEA1dAbFD3AeeE84D8f75676aE74AF9Cb991d',
+  factory: '0x6428E047b1856A9F74b30E44534a9bb6a59BFc38',
 } as const;
 
 /**

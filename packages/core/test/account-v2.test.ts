@@ -191,6 +191,31 @@ test('recovery: a scope-1 ECDSA key replaces the admins only after 3 days, and a
   expect((await call(w.account, ACCOUNT, 'getActorConfig', [k1Row(guardian.address, 1).actorId])).scope).toBe(1); // the guardian stays
 });
 
+test('removing the recovery row stops a recovery it already started', async () => {
+  const guardian = privateKeyToAccount(generatePrivateKey());
+  const w = await who([k1Row(guardian.address, 1)]);
+  await ok(await op(w, 0n, [mint(w)]));
+  const fresh = pqRow(await generateKey());
+  const hash = await call(w.account, ACCOUNT, 'recoveryHash', [fresh.actorId, A.authenticator]);
+  const started = await c.call(w.account, encodeFunctionData({ abi: ACCOUNT, functionName: 'startRecovery', args: [fresh.actorId, A.authenticator, concat([K1, await guardian.sign({ hash })])] }));
+  expect(started.ok).toBe(true);
+  const remove = { actorId: k1Row(guardian.address, 1).actorId, config: { authenticator: '0x0000000000000000000000000000000000000000' as Hex, scope: 0 } };
+  await ok(await op(w, 1n, [self(w, 'setActors', [[remove]])]));
+  c.warp(3n * DAY + 1n);
+  expect((await c.call(w.account, encodeFunctionData({ abi: ACCOUNT, functionName: 'finishRecovery' }))).ok).toBe(false);
+  await ok(await op(w, 2n, [mint(w)])); // the admin is still the admin
+});
+
+test('only an ECDSA row can start a recovery: a scope-1 leanSPHINCS row is refused', async () => {
+  const helper = await generateKey();
+  const w = await who([pqRow(helper, 1)]);
+  await ok(await op(w, 0n, [mint(w)]));
+  const fresh = pqRow(await generateKey());
+  const hash = await call(w.account, ACCOUNT, 'recoveryHash', [fresh.actorId, A.authenticator]);
+  const r = await c.call(w.account, encodeFunctionData({ abi: ACCOUNT, functionName: 'startRecovery', args: [fresh.actorId, A.authenticator, pqSig(helper, hash)] }));
+  expect(r.ok).toBe(false);
+});
+
 test('each operation counts against its key, and a key at 340,000 is refused', async () => {
   const w = await who();
   await ok(await op(w, 0n, [mint(w)]));

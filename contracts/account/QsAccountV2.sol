@@ -48,6 +48,7 @@ contract QsAccountV2 is IAccountActors {
         bytes32 pendingActorId;
         address pendingAuthenticator;
         uint64 readyAt;
+        bytes32 guardianId; // the recovery row that started it, which must still be one when it finishes
     }
 
     struct Call {
@@ -146,9 +147,10 @@ contract QsAccountV2 is IAccountActors {
     /// Anyone may submit it; a recovery row must have signed recoveryHash for the new admin.
     function startRecovery(bytes32 actorId, address authenticator, bytes calldata signature) external {
         if (actorId == 0 || authenticator == address(0)) revert NoActorId();
-        (, ActorConfig memory row) = _signer(recoveryHash(actorId, authenticator), signature);
-        if (row.authenticator == address(0) || row.scope != RECOVERY_SCOPE) revert NotRecoveryKey();
+        (bytes32 guardianId, ActorConfig memory row) = _signer(recoveryHash(actorId, authenticator), signature);
+        if (!_isGuardian(row)) revert NotRecoveryKey();
         State storage $ = _state();
+        $.guardianId = guardianId;
         $.recoveryNonce += 1;
         uint64 readyAt = uint64(block.timestamp) + RECOVERY_DELAY;
         ($.pendingActorId, $.pendingAuthenticator, $.readyAt) = (actorId, authenticator, readyAt);
@@ -160,6 +162,7 @@ contract QsAccountV2 is IAccountActors {
         State storage $ = _state();
         if ($.readyAt == 0) revert NoRecovery();
         if (block.timestamp < $.readyAt) revert TooEarly();
+        if (!_isGuardian(_actors().actors[$.guardianId])) revert NotRecoveryKey();
         bytes32 newId = $.pendingActorId;
         ActorUpdate[] memory updates = new ActorUpdate[]($.adminIds.length + 1);
         updates[0] = ActorUpdate(newId, ActorConfig($.pendingAuthenticator, 0));
@@ -248,6 +251,11 @@ contract QsAccountV2 is IAccountActors {
         return row.authenticator != address(0) && row.scope == 0;
     }
 
+    /// Recovery is an ECDSA row's job: a hash-based key would spend its signing limit uncounted here.
+    function _isGuardian(ActorConfig memory row) private pure returns (bool) {
+        return row.authenticator == K1 && row.scope == RECOVERY_SCOPE;
+    }
+
     function _withinLimit(bytes32 id, ActorConfig memory row) private view returns (bool) {
         return row.authenticator == K1 || _uses()[id] < LIMIT;
     }
@@ -313,7 +321,7 @@ contract QsAccountV2 is IAccountActors {
 
     function _clearRecovery() private {
         State storage $ = _state();
-        ($.pendingActorId, $.pendingAuthenticator, $.readyAt) = (0, address(0), 0);
+        ($.pendingActorId, $.pendingAuthenticator, $.readyAt, $.guardianId) = (0, address(0), 0, 0);
     }
 
     function _reportsActors(address code) private view returns (bool) {

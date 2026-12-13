@@ -97,6 +97,7 @@ function showVault() {
   const mine = kept && state.publicKey && kept.publicKey === hex(state.publicKey);
   $('[data-action="vault-unlock"]').hidden = !kept || !!mine;
   $('[data-action="vault-forget"]').hidden = !kept;
+  $('[data-action="vault-save"]').hidden = !!kept; // one record: Forget first, so nothing is overwritten
   const uses = kept ? `, ${kept.uses.toLocaleString('en-US')} signature${kept.uses === 1 ? '' : 's'}` : '';
   $<HTMLOutputElement>('#vault-status').value = !kept ? 'not kept on this device' : mine ? `kept on this device${kept.uses ? uses : ''}` : 'another key is kept on this device';
 }
