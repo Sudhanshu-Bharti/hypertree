@@ -33,7 +33,7 @@ export function accountInput() {
     settings: {
       evmVersion: 'cancun',
       optimizer: { enabled: true, runs: 200 },
-      outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
+      outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object', 'evm.deployedBytecode.immutableReferences'] } },
     },
   };
 }
@@ -50,13 +50,16 @@ export function buildAccount() {
   if (errors.length) throw new Error(errors.map((e) => e.formattedMessage).join('\n'));
   const pick = (file, name) => {
     const c = out.contracts[file][name];
-    return { abi: c.abi, initcode: hexToBytes(c.evm.bytecode.object), runtime: hexToBytes(c.evm.deployedBytecode.object), identifier: `${file}:${name}` };
+    return { abi: c.abi, immutables: c.evm.deployedBytecode.immutableReferences ?? {}, initcode: hexToBytes(c.evm.bytecode.object), runtime: hexToBytes(c.evm.deployedBytecode.object), identifier: `${file}:${name}` };
   };
   const implementation = pick('QsAccountV2.sol', 'QsAccountV2');
   const at = (initcode) => getContractAddress({ opcode: 'CREATE2', from: CREATE2_DEPLOYER, salt: zeroHash, bytecode: toHex(initcode) });
   const factoryV2 = pick('QsAccountV2Factory.sol', 'QsAccountV2Factory');
   // the factory's constructor takes the implementation's address
   factoryV2.initcode = hexToBytes(concat([toHex(factoryV2.initcode), encodeAbiParameters([{ type: 'address' }], [at(implementation.initcode)])]).slice(2));
+  const word = hexToBytes(encodeAbiParameters([{ type: 'address' }], [at(implementation.initcode)]).slice(2));
+  // its only immutable is that address, written into the runtime code at deploy
+  for (const refs of Object.values(factoryV2.immutables)) for (const { start } of refs) factoryV2.runtime.set(word, start);
   return (cache = {
     factory: pick('QsAccountFactory.sol', 'QsAccountFactory'),
     token: pick('QsDemoToken.sol', 'QsDemoToken'),

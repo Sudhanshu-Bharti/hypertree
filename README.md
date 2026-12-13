@@ -133,13 +133,13 @@ const signature = v2Signature(publicKey, key.sign(v2Message(userOpHash)));
 
 Pin `ACCOUNT_V2_GAS` for verification (150,000, or 500,000 when the operation deploys the account). Measured through EntryPoint v0.7 in an in-process EVM, validation used 100,243 to 100,726 gas, and 370,946 with the deploy.
 
-| Contract | Address, from the CREATE2 deployer with salt 0 |
+| Contract | Address, the same on all four testnets |
 |---|---|
 | `LeanSphincsAuthenticator` | `0x81b50A6597Cf8a8A26baF9c6ac68Ac4dc12A0637` |
 | `QsAccountV2` (implementation) | `0xFe8bEA1dAbFD3AeeE84D8f75676aE74AF9Cb991d` |
 | `QsAccountV2Factory` | `0x6428E047b1856A9F74b30E44534a9bb6a59BFc38` |
 
-Not broadcast yet. v1 stays deployed and works as before.
+Deployed on Sepolia, Base Sepolia, OP Sepolia and Arbitrum Sepolia, each an exact match on Sourcify. v1 stays deployed and works as before.
 
 The playground can keep a key on the device: it encrypts the seed with AES-GCM under a key derived from a passkey's PRF output and stores only the ciphertext. Unlocking needs the same passkey. A passkey without PRF support saves nothing.
 
