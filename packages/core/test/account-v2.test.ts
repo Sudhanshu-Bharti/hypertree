@@ -8,7 +8,7 @@ import {
 } from 'viem';
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts';
 import { entryPoint07Abi, getUserOperationHash, toPackedUserOperation, type UserOperation } from 'viem/account-abstraction';
-import { ENTRYPOINT_V07, generateKey, type Key } from '../src/index.js';
+import { ACCOUNT_V2_GAS, ENTRYPOINT_V07, generateKey, type Key } from '../src/index.js';
 import { accountAddresses, buildAccount } from '../../../scripts/account/build.mjs';
 import { chain } from './chain.js';
 
@@ -73,14 +73,14 @@ async function who(extra: Row[] = []): Promise<Who> {
   return { key, row, account, first };
 }
 
-async function op(w: Who, nonce: bigint, calls: { to: Hex; data: Hex }[], sign: (h: Hex) => Hex | Promise<Hex> = (h) => pqSig(w.key, h), deploy = nonce === 0n): Promise<UserOperation<'0.7'>> {
+async function op(w: Who, nonce: bigint, calls: { to: Hex; data: Hex }[], sign: (h: Hex) => Hex | Promise<Hex> = (h) => pqSig(w.key, h), deploy = nonce === 0n, verificationGasLimit = 2_000_000n): Promise<UserOperation<'0.7'>> {
   const o: UserOperation<'0.7'> = {
     sender: w.account,
     nonce,
     ...(deploy ? { factory: A.factoryV2, factoryData: encodeFunctionData({ abi: FACTORY, functionName: 'createAccount', args: [w.first, 0n] }) } : {}),
     callData: encodeFunctionData({ abi: ACCOUNT, functionName: 'executeBatch', args: [calls.map((x) => ({ ...x, value: 0n }))] }),
     callGasLimit: 500_000n,
-    verificationGasLimit: 2_000_000n,
+    verificationGasLimit,
     preVerificationGas: 100_000n,
     maxFeePerGas: 1_000_000_000n,
     maxPriorityFeePerGas: 1_000_000_000n,
@@ -228,3 +228,27 @@ test('migrate moves the account to new code and keeps its rows; code-less target
   expect(r.ok).toBe(true); // included; the call reverted
   expect(getAddress(`0x${(await c.storage(w.account, IMPL_SLOT)).slice(26)}`)).toBe(second);
 });
+
+// A bundler estimates from a stub signature, which stops the verifier at its first failed check, so its estimate is
+// too low: the site pins ACCOUNT_V2_GAS. It must carry a real signature with 20% to spare.
+test('the pinned v2 verification gas carries a real signature, with and without deployment, with 20% to spare', async () => {
+  const least = async (w: Who, nonce: bigint) => {
+    let [lo, hi] = [20_000n, 2_000_000n];
+    while (hi - lo > 500n) {
+      const mid = (lo + hi) / 2n;
+      if (await c.trial(async () => (await handleOps(await op(w, nonce, [mint(w)], undefined, nonce === 0n, mid))).ok)) hi = mid;
+      else lo = mid;
+    }
+    return hi;
+  };
+  for (let i = 0; i < 8; i++) {
+    const w = await who();
+    const deploy = await least(w, 0n);
+    expect(deploy * 12n / 10n).toBeLessThanOrEqual(ACCOUNT_V2_GAS.verificationDeploy);
+    await ok(await op(w, 0n, [mint(w)], undefined, true, ACCOUNT_V2_GAS.verificationDeploy));
+    const later = await least(w, 1n);
+    expect(later * 12n / 10n).toBeLessThanOrEqual(ACCOUNT_V2_GAS.verification);
+    await ok(await op(w, 1n, [mint(w)], undefined, false, ACCOUNT_V2_GAS.verification));
+    console.log(`least verificationGasLimit v2: first ${deploy}, later ${later}`);
+  }
+}, 900_000);

@@ -1,7 +1,7 @@
 // The post-quantum account, factory and demo token, run in an in-process EVM against the audited verifier.
 import { beforeAll, expect, test } from 'vitest';
 import { decodeFunctionResult, encodeFunctionData, getAddress, keccak256, parseAbi, toHex, zeroHash, type Hex } from 'viem';
-import { ACCOUNT_ADDRESSES, ENTRYPOINT_V07, generateKey, userOpMessage, type Key } from '../src/index.js';
+import { ACCOUNT_ADDRESSES, ACCOUNT_V2, ENTRYPOINT_V07, generateKey, userOpMessage, type Key } from '../src/index.js';
 import { chain } from './chain.js';
 import { accountAddresses, buildAccount } from '../../../scripts/account/build.mjs';
 
@@ -55,8 +55,9 @@ beforeAll(async () => {
 }, 180_000);
 
 test('the package pins the CREATE2 addresses the build produces', async () => {
-  const { factory, token } = accountAddresses();
+  const { factory, token, authenticator, implementation, factoryV2 } = accountAddresses();
   expect(ACCOUNT_ADDRESSES).toEqual({ factory, token });
+  expect(ACCOUNT_V2).toEqual({ authenticator, implementation, factory: factoryV2 });
 });
 
 test('a valid signature over userOpMessage(hash) validates (0)', async () => {
