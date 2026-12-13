@@ -1,6 +1,6 @@
 # quantum-sign
 
-leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnets, and a playground that runs both in your browser.
+leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnets, and a playground that runs both in your browser: **[quantum-sign.pages.dev](https://quantum-sign.pages.dev)**.
 
 > leanSPHINCS · ethereum/lean-sphincs @ 1758c48 · 5,646 B signatures · 36 B keys · under upstream audit · testnet only
 
