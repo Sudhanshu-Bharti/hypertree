@@ -1,6 +1,6 @@
 // The post-quantum account section, with Pimlico (bundler + paymaster), Base Sepolia and the price sources mocked.
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { ACCOUNT_GAS, generateKey, userOpMessage, verify } from '@quantum-sign/core';
+import { ACCOUNT_V2, ACCOUNT_V2_GAS, actorId, generateKey, v2Message, verify } from '@quantum-sign/core';
 import { encodeErrorResult, hexToBytes, parseAbi } from 'viem';
 import { formatUserOperation, getUserOperationHash } from 'viem/account-abstraction';
 
@@ -84,7 +84,8 @@ test('the account address comes from the factory for this page’s key', async (
   await ready(page);
   await expect(page.locator('#account-address')).toHaveText(ACCOUNT);
   const pk = (await page.locator('#pk').textContent())!;
-  const lookup = calls.find((c) => c.method === 'base-sepolia:eth_call' && String((c.params[0] as { data: string }).data).includes(pk.slice(0, 36)));
+  const id = actorId(hexToBytes(`0x${pk}`)).slice(2);
+  const lookup = calls.find((c) => c.method === 'base-sepolia:eth_call' && String((c.params[0] as { data: string }).data).includes(id));
   expect(lookup).toBeTruthy();
 });
 
@@ -98,19 +99,23 @@ test('Send signs, sends a sponsored operation that deploys the account, and show
   await expect(page.locator('#account-cost')).toHaveText(/^about \$0\.0\d+$/);
   expect(sent).toHaveLength(1);
   expect(sent[0].factory).toBeTruthy();
-  expect(String(sent[0].signature).length).toBe(2 + 5646 * 2);
+  expect(String(sent[0].signature).length).toBe(2 + 5702 * 2);
+  expect(String(sent[0].signature).slice(0, 42)).toBe(ACCOUNT_V2.authenticator.toLowerCase());
   expect(sent[0].paymasterData).toBe('0x1234');
   // A stub stops the verifier early, so the bundler's estimate (1.5M here) is not used: the measured limit is pinned.
-  expect(BigInt(sent[0].verificationGasLimit as string)).toBe(ACCOUNT_GAS.verificationDeploy);
+  expect(BigInt(sent[0].verificationGasLimit as string)).toBe(ACCOUNT_V2_GAS.verificationDeploy);
   // The stub's bytes look like a signature's, so calldata gas and the L1 fee are estimated at their real size.
   const stub = Buffer.from(String((calls.find((c) => c.method === 'eth_estimateUserOperationGas')!.params[0] as { signature: string }).signature).slice(2), 'hex');
-  expect(stub.length).toBe(5646);
-  expect(stub.filter((b) => b === 0).length).toBeLessThan(5646 / 50);
+  expect(stub.length).toBe(5702);
+  expect('0x' + stub.subarray(0, 20).toString('hex')).toBe(ACCOUNT_V2.authenticator.toLowerCase());
+  expect(stub.subarray(20).filter((b) => b === 0).length).toBeLessThan(5682 / 50);
   // The signature covers this exact operation, paymaster data included, on Base Sepolia.
   const op = formatUserOperation(sent[0] as never);
   const hash = getUserOperationHash({ userOperation: op, entryPointAddress: '0x0000000071727De22E5E9d8BAf0edAc6f37da032', entryPointVersion: '0.7', chainId: 84532 });
   const pk = hexToBytes(`0x${await page.locator('#pk').textContent()}`);
-  expect(await verify(pk, userOpMessage(hash), hexToBytes(op.signature))).toBe(true);
+  const signed = hexToBytes(op.signature);
+  expect([...signed.subarray(20, 56)]).toEqual([...pk]);
+  expect(await verify(pk, v2Message(hash), signed.subarray(56))).toBe(true);
   await expect(send(page)).toBeEnabled();
 });
 
@@ -120,7 +125,7 @@ test('second send skips deployment', async ({ page }) => {
   await send(page).click();
   await expect(page.locator('#account-status')).toHaveText(/included/, { timeout: 30_000 });
   expect(sent[0].factory ?? null).toBeNull();
-  expect(BigInt(sent[0].verificationGasLimit as string)).toBe(ACCOUNT_GAS.verification);
+  expect(BigInt(sent[0].verificationGasLimit as string)).toBe(ACCOUNT_V2_GAS.verification);
 });
 
 test('a send for an older key is dropped', async ({ page }) => {
@@ -254,5 +259,19 @@ test('a send right after the deploying one leaves out the factory, even if the R
   await expect.poll(() => sent.length, { timeout: 30_000 }).toBe(2);
   expect(sent[0].factory).toBeTruthy();
   expect(sent[1].factory ?? null).toBeNull();
-  expect(BigInt(sent[1].verificationGasLimit as string)).toBe(ACCOUNT_GAS.verification);
+  expect(BigInt(sent[1].verificationGasLimit as string)).toBe(ACCOUNT_V2_GAS.verification);
+});
+
+test('a recovery address becomes a scope-1 row of the account, and a bad one is refused', async ({ page }) => {
+  const { calls } = await mock(page);
+  await ready(page);
+  await expect(page.locator('#account-address')).toHaveText(ACCOUNT);
+  const guardian = '0x00000000000000000000000000000000000000ab';
+  await page.getByLabel('Recovery address').fill(guardian);
+  await page.getByLabel('Recovery address').blur();
+  await expect.poll(() => calls.some((c) => c.method === 'base-sepolia:eth_call' && String((c.params[0] as { data: string }).data).includes('00000000000000000000000000000000000000000000000000000000000000ab'))).toBe(true);
+  await page.getByLabel('Recovery address').fill('0x1234');
+  await page.getByLabel('Recovery address').blur();
+  await expect(page.locator('#account-address')).toHaveText('check the recovery address');
+  await expect(send(page)).toBeDisabled();
 });

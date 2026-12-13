@@ -3,6 +3,7 @@ import { NETWORKS, onchainVerify, type ChainId, type OnchainResult } from './cha
 import { mountAccount } from './account';
 import { mountMap } from './map';
 import { mountPrices } from './price';
+import * as vault from './vault';
 import type { Request, Response } from './worker';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -41,7 +42,11 @@ const map = mountMap($('#map'), $<HTMLOutputElement>('#readout'));
 const prices = mountPrices($<HTMLTableElement>('.prices'), $('#price-best'), $('#price-best-unit'));
 const state: { publicKey?: Uint8Array; message?: Uint8Array; signature?: Uint8Array } = {};
 const account = mountAccount($('#account'), {
-  signRaw: async (message) => (await ask({ type: 'signRaw', message })).signature,
+  signRaw: async (message) => {
+    const { signature } = await ask({ type: 'signRaw', message });
+    counted();
+    return signature;
+  },
   publicKey: () => state.publicKey,
 });
 
@@ -83,6 +88,64 @@ function useKey(publicKey: Uint8Array, took: string) {
   $<HTMLOutputElement>('#pk').value = hex(publicKey);
   $<HTMLOutputElement>('#keygen-ms').value = took;
   account.keyChanged();
+  showVault();
+}
+
+/** Whether a key is kept on this device, whether it is this one, and how often it has signed here. */
+function showVault() {
+  const kept = vault.saved();
+  const mine = kept && state.publicKey && kept.publicKey === hex(state.publicKey);
+  $('[data-action="vault-unlock"]').hidden = !kept || !!mine;
+  $('[data-action="vault-forget"]').hidden = !kept;
+  const uses = kept ? `, ${kept.uses.toLocaleString('en-US')} signature${kept.uses === 1 ? '' : 's'}` : '';
+  $<HTMLOutputElement>('#vault-status').value = !kept ? 'not kept on this device' : mine ? `kept on this device${kept.uses ? uses : ''}` : 'another key is kept on this device';
+}
+
+/** One signing request by the current key: the scheme's limit counts requests, so the device keeps a tally. */
+function counted() {
+  if (state.publicKey) vault.count(state.publicKey);
+  showVault();
+}
+
+async function keepOnDevice(btn: HTMLButtonElement) {
+  const status = $<HTMLOutputElement>('#vault-status');
+  const publicKey = state.publicKey;
+  if (!publicKey) return void (status.value = 'make a key first');
+  try {
+    await busy(btn, async () => {
+      const { seed } = await ask({ type: 'seed' });
+      try {
+        await vault.save(seed, publicKey);
+      } finally {
+        seed.fill(0);
+      }
+    });
+    showVault();
+  } catch (e) {
+    status.value = e instanceof vault.NoPrf ? 'this passkey can’t encrypt a key; nothing was saved' : `not saved: ${reason(e)}`;
+  }
+}
+
+async function unlockSaved(btn: HTMLButtonElement) {
+  const status = $<HTMLOutputElement>('#unlock-status');
+  const kept = vault.saved();
+  let seed: Uint8Array | undefined;
+  try {
+    seed = await busy(btn, () => vault.unlock());
+  } catch {
+    return void (status.value = 'couldn’t unlock the saved key');
+  }
+  try {
+    const r = await ask({ type: 'import', seed });
+    if (hex(r.publicKey) !== kept?.publicKey) throw new Error('the saved seed made another key');
+    forgetKey();
+    useKey(r.publicKey, 'unlocked');
+    status.value = 'using the saved key';
+  } catch (e) {
+    status.value = `couldn’t unlock the saved key: ${reason(e)}`;
+  } finally {
+    seed.fill(0);
+  }
 }
 
 async function keygen(btn: HTMLButtonElement): Promise<boolean> {
@@ -104,6 +167,7 @@ async function sign(btn: HTMLButtonElement) {
   try {
     const r = await busy(btn, () => ask({ type: 'sign', text }));
     Object.assign(state, { message: r.message, signature: r.signature });
+    counted();
     $<HTMLOutputElement>('#sig-size').value = `${r.signature.length.toLocaleString('en-US')} B`;
     $<HTMLOutputElement>('#sign-ms').value = ms(r.ms);
     $('#map-msg').textContent = text;
@@ -186,6 +250,12 @@ document.addEventListener('click', (e) => {
   else if (action === 'seed') void revealSeed(btn);
   else if (action === 'import') void importSeed(btn);
   else if (action === 'account-send') void account.send();
+  else if (action === 'vault-save') void keepOnDevice(btn);
+  else if (action === 'vault-unlock') void unlockSaved(btn);
+  else if (action === 'vault-forget') {
+    vault.forget();
+    showVault();
+  }
   else if (action === 'focus-message') {
     const t = $<HTMLInputElement>('#text');
     t.focus();
