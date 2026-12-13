@@ -1,4 +1,4 @@
-// Deploys the post-quantum account factory and the qDEMO token through the CREATE2 deployer, or reports that they are
+// Deploys the post-quantum account (v1 factory, v2 authenticator, implementation and factory) and the qDEMO token through the CREATE2 deployer, or reports that they are
 // already there.
 //   node scripts/account/deploy.mjs <sepolia|base-sepolia|op-sepolia|arbitrum-sepolia> [--broadcast]
 // Env: DEPLOYER_KEY (only needed with --broadcast), RPC_URL (optional). Without --broadcast nothing is sent.
@@ -42,7 +42,8 @@ if (!(await hasCode(VERIFIER))) {
 const built = buildAccount();
 const addresses = accountAddresses();
 const todo = [];
-for (const name of ['factory', 'token']) {
+// v2 deploys in order: the factory is built around the implementation's address.
+for (const name of ['factory', 'token', 'authenticator', 'implementation', 'factoryV2']) {
   const code = (await client.getCode({ address: addresses[name] })) ?? '0x';
   if (code === '0x') {
     todo.push(name);
