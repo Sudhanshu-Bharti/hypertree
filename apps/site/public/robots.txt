@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://quantum-sign.pages.dev/sitemap.xml
