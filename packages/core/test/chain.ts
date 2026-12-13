@@ -1,7 +1,7 @@
 // Test utility: an in-process chain with the audited verifier and the CREATE2 deployer at their real addresses.
 import { createEVM } from '@ethereumjs/evm';
 import { Common, Hardfork, Mainnet } from '@ethereumjs/common';
-import { Account, createAddressFromString } from '@ethereumjs/util';
+import { Account, createAddressFromString, createZeroAddress, setLengthLeft } from '@ethereumjs/util';
 import { bytesToHex, concat, hexToBytes, zeroHash, type Hex } from 'viem';
 
 export const CREATE2_DEPLOYER = '0x4e59b44847b379578588920cA78FbF26c0B4956C';
@@ -21,8 +21,10 @@ export async function chain() {
   await putCode(VERIFIER, buildAudited().runtime);
   await putCode(CREATE2_DEPLOYER, DEPLOYER_RUNTIME);
 
+  let time = 0n; // block.timestamp of every call; warp() moves it forward
   async function call(to: string, data: Hex, { from = EOA, value = 0n } = {}): Promise<Result> {
-    const r = await evm.runCall({ caller: at(from), to: at(to), data: hexToBytes(data), value, gasLimit: 30_000_000n, skipBalance: true });
+    const block = { header: { number: 0n, coinbase: createZeroAddress(), timestamp: time, difficulty: 0n, prevRandao: new Uint8Array(32), gasLimit: 0n, slotNumber: 0n, getBlobGasPrice: () => undefined } };
+    const r = await evm.runCall({ caller: at(from), to: at(to), data: hexToBytes(data), value, gasLimit: 30_000_000n, skipBalance: true, block });
     const e = r.execResult.exceptionError;
     return { ok: !e, ret: bytesToHex(r.execResult.returnValue), gas: r.execResult.executionGasUsed, error: e?.error };
   }
@@ -31,6 +33,11 @@ export async function chain() {
     call,
     putCode,
     code: async (a: string) => bytesToHex(await sm.getCode(at(a))),
+    warp(seconds: bigint) {
+      time += seconds;
+    },
+    storage: async (a: string, slot: Hex) => bytesToHex(setLengthLeft(await sm.getStorage(at(a), hexToBytes(slot)), 32)),
+    putStorage: (a: string, slot: Hex, value: Hex) => sm.putStorage(at(a), hexToBytes(slot), hexToBytes(value)),
     /** Runs work, then rolls every state change back: for probing without committing. */
     async trial<T>(work: () => Promise<T>): Promise<T> {
       await sm.checkpoint();

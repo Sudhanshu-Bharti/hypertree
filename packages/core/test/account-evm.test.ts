@@ -45,7 +45,8 @@ beforeAll(async () => {
   c = await chain();
   factory = getAddress(await c.create2(built.factory.initcode));
   token = getAddress(await c.create2(built.token.initcode));
-  expect({ factory, token }).toEqual(accountAddresses());
+  const { factory: f, token: t } = accountAddresses();
+  expect({ factory, token }).toEqual({ factory: f, token: t });
   key = await generateKey();
   [P, root] = words(key.publicKey);
   const made = await c.call(factory, encodeFunctionData({ abi: FACTORY, functionName: 'createAccount', args: [P, root] }));
@@ -54,7 +55,8 @@ beforeAll(async () => {
 }, 180_000);
 
 test('the package pins the CREATE2 addresses the build produces', async () => {
-  expect(ACCOUNT_ADDRESSES).toEqual(accountAddresses());
+  const { factory, token } = accountAddresses();
+  expect(ACCOUNT_ADDRESSES).toEqual({ factory, token });
 });
 
 test('a valid signature over userOpMessage(hash) validates (0)', async () => {
