@@ -180,7 +180,7 @@
               <tr><th scope="row">Public key</th><td data-label="ECDSA" class="measured">64 B</td><td data-label="leanSPHINCS" class="win measured">36 B</td></tr>
               <tr><th scope="row">A large quantum computer</th><td data-label="ECDSA">Breaks it</td><td data-label="leanSPHINCS" class="win">Does not: hash functions only</td></tr>
               <tr><th scope="row">Smallest transaction on Ethereum</th><td data-label="ECDSA" class="win measured">21,000 gas</td><td data-label="leanSPHINCS" class="measured">≈ 250,000 gas</td></tr>
-              <tr><th scope="row">Signatures per key</th><td data-label="ECDSA" class="win">No limit</td><td data-label="leanSPHINCS" class="measured">340,000</td></tr>
+              <tr><th scope="row">Signing requests per key</th><td data-label="ECDSA" class="win">No limit</td><td data-label="leanSPHINCS" class="measured">340,000</td></tr>
             </tbody>
           </table>
         </div>
@@ -191,7 +191,7 @@
           <h2 id="status-head">Under audit, testnet only, never stored</h2>
           <dl class="rows">
             <div><dt>The scheme</dt><dd><a href="https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19">ethereum/lean-sphincs</a> at commit <span class="measured">1758c48</span>, under upstream audit.</dd></div>
-            <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> still names an older 7,740&nbsp;B parameter set. Which one ships is open.</dd></div>
+            <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> now specifies this same set. It is a draft, so what ships is open.</dd></div>
             <div><dt>The message</dt><dd>Ours, not a standard: SHAKE256 of <span class="nowrap">“quantum-sign:v1:”</span> and your text, 36 bytes.</dd></div>
             <div><dt>Your key</dt><dd>Only in this tab’s memory. Never stored or sent.</dd></div>
           </dl>

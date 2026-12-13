@@ -18,7 +18,7 @@ export interface Key {
   free(): void;
 }
 
-/** Makes a Standard-profile key (≤ 340,000 signatures) from a 32-byte seed, or a fresh random one. */
+/** Makes a Standard-profile key (≤ 340,000 signing requests) from a 32-byte seed, or a fresh random one. */
 export async function generateKey(seed?: Uint8Array): Promise<Key> {
   const s = seed === undefined ? crypto.getRandomValues(new Uint8Array(PARAMS.seedBytes)) : expectBytes(seed, PARAMS.seedBytes, 'seed').slice();
   const { Signer } = await load();
