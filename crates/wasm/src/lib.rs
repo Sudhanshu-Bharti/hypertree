@@ -6,7 +6,7 @@ fn array<const L: usize>(bytes: &[u8], what: &str) -> Result<[u8; L], JsError> {
     bytes.try_into().map_err(|_| JsError::new(&format!("{what} must be {L} bytes, got {}", bytes.len())))
 }
 
-/// A Standard-profile key (340,000 signatures max). The caller supplies the 32-byte seed from a CSPRNG.
+/// A Standard-profile key (340,000 signing requests max). The caller supplies the 32-byte seed from a CSPRNG.
 #[wasm_bindgen]
 pub struct Signer(SigningKey);
 

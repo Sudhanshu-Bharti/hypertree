@@ -4,7 +4,7 @@ leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnet
 
 > leanSPHINCS · ethereum/lean-sphincs @ 1758c48 · 5,646 B signatures · 36 B keys · under upstream audit · testnet only
 
-leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantum roadmap. This repo follows the parameter set in [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at commit [`1758c48`](https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19):
+leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantum roadmap. This repo follows the parameter set in [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at commit [`1758c48`](https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19). Upstream's specification (`formal/Scheme/`) is unchanged from that commit through its `main` of 13 December 2026, including `e03316d`, the commit EIP-8141 cites:
 
 | | |
 |---|---|
@@ -12,8 +12,8 @@ leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantu
 | Public key | 36 bytes |
 | Message | 36 bytes |
 | Secret seed | 32 bytes |
-| Signatures per key | 340,000 (Standard profile) |
-| Verifier execution | about 81,800 gas (upstream's bound: 82,988) |
+| Signing requests per key | 340,000 (Standard profile): every request counts, repeated or failed ones too, and nothing enforces it for you |
+| Verifier execution | about 81,800 gas; at most 82,988 for a valid signature |
 | Ethereum transaction carrying one signature | about 250,000 gas |
 
 The scheme is under upstream audit. Use it on testnets, not for funds.
@@ -125,7 +125,9 @@ VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
 
 ## Status, plainly
 
-- EIP-8141 (Frames) still names an older 7,740-byte leanSPHINCS set. Which set Ethereum ships is open.
+- EIP-8141 (Frames) now specifies this same set: 36-byte keys, 5,646-byte signatures, `ethereum/lean-sphincs` at `e03316d`. It is a draft, so which set Ethereum ships is still open.
+- Upstream is weighing a 20-byte-hash set ([PR #90](https://github.com/ethereum/lean-sphincs/pull/90): 6,772-byte signatures, 40-byte keys and messages). If it lands, keys, signatures, the verifier and the account change, and this repo moves to it as a new version.
+- The deployed verifier is upstream's code at `1758c48`, the bytecode `lean-sphincs-audit` formally verifies. Upstream has since made it reject a bad digit sum before its hash chains ([#67](https://github.com/ethereum/lean-sphincs/pull/67)), so no input costs more than 82,952 gas. Which signatures pass is unchanged. On the deployed code, a crafted invalid signature can cost more than 82,988 to reject (93,864 in upstream's test); only its sender pays for that.
 - No key is stored. The playground holds keys in a Web Worker's memory for the life of the tab.
 
 ## Develop
