@@ -5,7 +5,7 @@
   "exports": "./src/index.ts",
   "imports": { "@noble/hashes/": "npm:/@noble/hashes@^2.5.0/" },
   "publish": {
-    "include": ["src/**/*.ts", "wasm/quantum_sign_wasm.js", "wasm/quantum_sign_wasm.d.ts", "wasm/quantum_sign_wasm_bg.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
-    "exclude": ["!wasm/quantum_sign_wasm.js", "!wasm/quantum_sign_wasm.d.ts", "!wasm/quantum_sign_wasm_bg.wasm"]
+    "include": ["src/**/*.ts", "wasm/hypertree_wasm.js", "wasm/hypertree_wasm.d.ts", "wasm/hypertree_wasm_bg.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
+    "exclude": ["!wasm/hypertree_wasm.js", "!wasm/hypertree_wasm.d.ts", "!wasm/hypertree_wasm_bg.wasm"]
   }
 }
