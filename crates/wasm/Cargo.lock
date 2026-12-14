@@ -19,6 +19,7 @@ name = "hypertree-wasm"
 version = "0.1.0"
 dependencies = [
  "leansphincs",
+ "leansphincs160",
  "wasm-bindgen",
 ]
 
@@ -27,6 +28,13 @@ name = "leansphincs"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e5ecd16469377fddf0fadf1aa6d448c6a9ae75fed295657b47d3570863c64ce1"
+dependencies = [
+ "zeroize",
+]
+
+[[package]]
+name = "leansphincs160"
+version = "0.1.0"
 dependencies = [
  "zeroize",
 ]

@@ -1,4 +1,5 @@
-//! Browser bindings for leanSPHINCS (ethereum/lean-sphincs params: 36 B keys, 36 B messages, 5,646 B signatures).
+//! Browser bindings for leanSPHINCS: the audited set (ethereum/lean-sphincs @ 1758c48: 36 B keys, 36 B messages, 5,646 B
+//! signatures) and sphincs-160 (@ b8baf1b: 40 B keys, 40 B messages, 6,772 B signatures).
 use leansphincs::{MESSAGE_LEN, Profile, SEED_LEN, SIGNATURE_LEN, SigningKey, VerifyingKey};
 use wasm_bindgen::prelude::*;
 
@@ -39,6 +40,45 @@ pub fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
         return false;
     };
     VerifyingKey::from_bytes(&pk).verify(&m, &sig).is_ok()
+}
+
+/// sphincs-160 (ethereum/lean-sphincs @ b8baf1b): 40 B keys, 40 B messages, 6,772 B signatures, 130,687 signing
+/// requests per Standard-profile key. Not covered by the audit of the default set.
+#[wasm_bindgen]
+pub struct Signer160(leansphincs160::SigningKey);
+
+#[wasm_bindgen]
+impl Signer160 {
+    #[wasm_bindgen(constructor)]
+    pub fn new(seed: &[u8]) -> Result<Signer160, JsError> {
+        let seed = array::<{ leansphincs160::SEED_LEN }>(seed, "seed")?;
+        Ok(Self(leansphincs160::SigningKey::from_seed(&seed, leansphincs160::Profile::Standard)))
+    }
+
+    #[wasm_bindgen(js_name = publicKey)]
+    pub fn public_key(&self) -> Vec<u8> {
+        self.0.verifying_key().to_bytes().to_vec()
+    }
+
+    pub fn sign(&self, message: &[u8]) -> Result<Vec<u8>, JsError> {
+        let m = array::<{ leansphincs160::MESSAGE_LEN }>(message, "message")?;
+        Ok(self.0.sign(&m).map_err(|e| JsError::new(&e.to_string()))?.to_vec())
+    }
+}
+
+#[wasm_bindgen(js_name = signatureLimit160)]
+pub fn signature_limit_160() -> u32 {
+    leansphincs160::Profile::Standard.signature_limit()
+}
+
+#[wasm_bindgen(js_name = verify160)]
+pub fn verify_160(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
+    let (Ok(pk), Ok(m), Ok(sig)) =
+        (public_key.try_into(), message.try_into(), <[u8; leansphincs160::SIGNATURE_LEN]>::try_from(signature))
+    else {
+        return false;
+    };
+    leansphincs160::VerifyingKey::from_bytes(&pk).verify(&m, &sig).is_ok()
 }
 
 #[cfg(test)]
@@ -82,5 +122,28 @@ mod tests {
         assert!(!verify(&pk, &m[1..], &sig));
         assert!(!verify(&pk, &m, &sig[1..]));
         assert_eq!(signature_limit(), 340_000);
+    }
+
+    // Upstream vector 0 for sphincs-160 (vectors/upstream-b8baf1b.json): seed 00×32.
+    const PK160: &str = "7738fcd7f59fb18e3bbc9fd651c118d08f24fa60061fe4e5792cf79cf3fd4b17397b1206a7a180c2";
+
+    #[test]
+    fn sphincs_160_signs_and_verifies_and_keeps_apart_from_the_default_set() {
+        let s = match Signer160::new(&[0; 32]) {
+            Ok(s) => s,
+            Err(_) => panic!("a 32-byte seed is accepted"),
+        };
+        let pk = s.public_key();
+        assert_eq!(hex(&pk), PK160);
+        let m = [42u8; 40];
+        let sig = match s.sign(&m) {
+            Ok(sig) => sig,
+            Err(_) => panic!("a 40-byte message signs"),
+        };
+        assert_eq!(sig.len(), 6772);
+        assert!(verify_160(&pk, &m, &sig));
+        assert!(!verify_160(&pk, &m[..36], &sig));
+        assert!(!verify(&pk, &m, &sig));
+        assert_eq!(signature_limit_160(), 130_687);
     }
 }

@@ -29,6 +29,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:wasm
       - run: cargo test --manifest-path crates/wasm/Cargo.toml
+      - run: cargo test --release --manifest-path crates/leansphincs160/Cargo.toml --test upstream # byte for byte against upstream @ b8baf1b
       - run: pnpm --filter @hypertree/core build
       - run: pnpm --filter @hypertree/site build
         env: # baked into the page; without them the site still builds and sending is off

@@ -1,6 +1,6 @@
 {
   "name": "@hypertree/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "leanSPHINCS signing for Ethereum in TypeScript (WASM): keys, 5,646-byte signatures, local and on-chain verification, and ERC-4337 account helpers.",
   "license": "MIT OR Apache-2.0",
   "repository": {

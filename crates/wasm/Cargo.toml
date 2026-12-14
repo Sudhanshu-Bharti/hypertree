@@ -10,6 +10,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # Follows ethereum/lean-sphincs formal/Scheme/Spec.lean at 164608f (5,646-byte signatures).
 leansphincs = { version = "=0.1.0", default-features = false, features = ["signing"] }
+# The sphincs-160 set of ethereum/lean-sphincs @ b8baf1b (6,772-byte signatures): a patched copy until upstream ships it.
+leansphincs160 = { path = "../leansphincs160", default-features = false, features = ["signing"] }
 wasm-bindgen = "0.2"
 
 [profile.release]
