@@ -54,7 +54,11 @@
             <div class="console__row">
               <h2 class="console__title"><span class="step" aria-hidden="true">1</span>Make a key</h2>
               <div class="console__body">
-                <button class="btn" type="button" data-action="keygen">New key</button>
+                <div class="field-row">
+                  <button class="btn" type="button" data-action="keygen">New key</button>
+                  <button class="btn" type="button" data-action="vault-unlock" hidden>Unlock saved key</button>
+                </div>
+                <output id="unlock-status" role="status"></output>
                 <dl class="facts facts--inline">
                   <div class="facts__wide"><dt>Public key, 36&nbsp;B</dt><dd><output class="measured hex" id="pk">none yet</output></dd></div>
                   <div><dt>Took</dt><dd><output class="measured" id="keygen-ms">not yet</output></dd></div>
@@ -84,7 +88,8 @@
             </div>
             <details class="seed">
               <summary>Secret seed</summary>
-              <p>Anyone holding it can sign as this key. It never leaves this tab, and closing the tab forgets it.</p>
+              <div class="seed__body">
+              <p>Anyone holding it can sign as this key. It stays in this tab unless you keep it on this device, encrypted with a passkey.</p>
               <button class="btn" type="button" data-action="seed">Reveal seed</button>
               <output class="measured hex" id="seed"></output>
               <label for="seed-in">Use a saved seed</label>
@@ -93,6 +98,12 @@
                 <button class="btn" type="button" data-action="import">Use seed</button>
               </div>
               <output id="seed-status" role="status"></output>
+              <div class="field-row">
+                <button class="btn" type="button" data-action="vault-save">Keep on this device</button>
+                <button class="btn" type="button" data-action="vault-forget" hidden>Forget saved key</button>
+              </div>
+              <output id="vault-status" role="status">not kept on this device</output>
+              </div>
             </details>
           </div>
         </div>
@@ -153,12 +164,14 @@
         <div class="container account__grid">
           <div>
             <h2 id="account-head">Your <span class="nowrap">post-quantum</span> account</h2>
-            <p class="account__lead">On Base Sepolia, only this page’s key can move it. Pimlico pays the gas.</p>
+            <p class="account__lead">Your key moves it, on Base Sepolia. Pimlico pays the gas.</p>
             <dl class="facts account__address">
               <div><dt>Address</dt><dd><output class="measured hex" id="account-address">none yet</output></dd></div>
             </dl>
           </div>
           <div class="account__send">
+            <label for="recovery">Recovery address <span class="account__hint">(optional, 3-day delay)</span></label>
+            <input class="input" id="recovery" name="recovery" type="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="0x…">
             <label for="recipient">Send to</label>
             <div class="field-row">
               <input class="input" id="recipient" name="recipient" type="text" autocomplete="off" spellcheck="false" maxlength="42" value="0xADEEB6C8c69Cab1cffc2710E78abc6E85E0d2cCF">
@@ -170,7 +183,7 @@
               <div><dt>Gas used</dt><dd><output class="measured" id="account-gas"></output></dd></div>
               <div><dt>On Base mainnet</dt><dd><output class="measured" id="account-cost"></output></dd></div>
             </dl>
-            <p class="account__note">qDEMO has no value.</p>
+            <p class="account__note">qDEMO is worthless.</p>
           </div>
         </div>
       </section>
@@ -194,12 +207,12 @@
 
       <section class="status" aria-labelledby="status-head">
         <div class="container status__grid">
-          <h2 id="status-head">Under audit, testnet only, never stored</h2>
+          <h2 id="status-head">Under audit, testnet only, never sent</h2>
           <dl class="rows">
             <div><dt>The scheme</dt><dd><a href="https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19">ethereum/lean-sphincs</a> at commit <span class="measured">1758c48</span>, under upstream audit.</dd></div>
             <div><dt>EIP-8141</dt><dd><a href="https://github.com/ethereum/EIPs/blob/master/EIPS/eip-8141.md">Frames</a> now specifies this same set. It is a draft, so what ships is open.</dd></div>
             <div><dt>The message</dt><dd>Ours, not a standard: SHAKE256 of <span class="nowrap">“quantum-sign:v1:”</span> and your text, 36 bytes.</dd></div>
-            <div><dt>Your key</dt><dd>Only in this tab’s memory. Never stored or sent.</dd></div>
+            <div><dt>Your key</dt><dd>In this tab’s memory, or kept on this device encrypted with your passkey. Never sent.</dd></div>
           </dl>
         </div>
       </section>

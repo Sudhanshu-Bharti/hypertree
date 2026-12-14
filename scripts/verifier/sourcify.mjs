@@ -1,5 +1,5 @@
 // Submits the audited verifier's source to Sourcify for one chain and waits for the verdict.
-//   node scripts/verifier/sourcify.mjs <chainId> [creationTxHash] [--contract verifier|factory|token]
+//   node scripts/verifier/sourcify.mjs <chainId> [creationTxHash] [--contract verifier|factory|token|authenticator|implementation|factoryV2]
 import { auditedInput, buildAudited, solcVersion } from './build.mjs';
 import { verifierAddress } from './address.mjs';
 import { accountAddresses, accountInput, accountSolcVersion, buildAccount } from '../account/build.mjs';
@@ -9,8 +9,8 @@ const args = process.argv.slice(2);
 const at = args.indexOf('--contract');
 const contract = at >= 0 ? args.splice(at, 2)[1] : 'verifier';
 const [chainId, creationTransactionHash] = args;
-if (!/^\d+$/.test(chainId ?? '') || !['verifier', 'factory', 'token'].includes(contract)) {
-  console.error('usage: node scripts/verifier/sourcify.mjs <chainId> [creationTxHash] [--contract verifier|factory|token]');
+if (!/^\d+$/.test(chainId ?? '') || !['verifier', 'factory', 'token', 'authenticator', 'implementation', 'factoryV2'].includes(contract)) {
+  console.error('usage: node scripts/verifier/sourcify.mjs <chainId> [creationTxHash] [--contract verifier|factory|token|authenticator|implementation|factoryV2]');
   process.exit(2);
 }
 const target = contract === 'verifier'

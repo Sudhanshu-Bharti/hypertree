@@ -113,6 +113,36 @@ VITE_PIMLICO_API_KEY=...    # without it the playground shows the account addres
 VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
 ```
 
+### Account v2
+
+[`contracts/account/QsAccountV2.sol`](contracts/account/QsAccountV2.sol) keeps keys in rows rather than immutables, laid out as [PACE](https://github.com/ethlabs-org/portable-account-core-interface) (`IAccountActors`, its storage slot and its signature format), behind an ERC-1967 proxy.
+
+- **Rows.** Each row is an authenticator and a scope. [`LeanSphincsAuthenticator`](contracts/account/LeanSphincsAuthenticator.sol) checks leanSPHINCS keys (id `keccak256(pk)`); scope 0 is an admin that can sign operations. `setActors`, called by the account itself, adds and removes rows, so a key can be rotated; the last admin can't be removed.
+- **Signing.** `userOp.signature` is the authenticator's address, the 36-byte public key and the 5,646-byte signature, 5,702 bytes in all. The key signs the `userOpHash` followed by four zero bytes, the message PACE fixes for leanSPHINCS.
+- **Limit.** The account counts leanSPHINCS signatures and refuses any past 340,000, the scheme's limit per key. Rotate before then.
+- **Recovery.** An optional ECDSA address in scope 1 can start a recovery that names a new admin key; it takes effect after 3 days, and any admin can cancel it in between, or remove the recovery row, which stops it too.
+- **EIP-1271.** `isValidSignature` accepts an admin's signature over `replaySafeHash(hash)`, which binds the chain and the account.
+- **Upgrades.** `migrate`, called by the account itself, moves it to a new implementation, so a change of parameter set doesn't strand an account.
+
+```ts
+import { leanSphincsRow, v2Message, v2Signature, ACCOUNT_V2_GAS } from '@quantum-sign/core';
+
+const rows = [leanSphincsRow(publicKey)];                          // createAccount(rows, salt)
+const signature = v2Signature(publicKey, key.sign(v2Message(userOpHash)));
+```
+
+Pin `ACCOUNT_V2_GAS` for verification (150,000, or 500,000 when the operation deploys the account). Measured through EntryPoint v0.7 in an in-process EVM, validation used 100,243 to 100,726 gas, and 370,946 with the deploy.
+
+| Contract | Address, the same on all four testnets |
+|---|---|
+| `LeanSphincsAuthenticator` | `0x81b50A6597Cf8a8A26baF9c6ac68Ac4dc12A0637` |
+| `QsAccountV2` (implementation) | `0xFe8bEA1dAbFD3AeeE84D8f75676aE74AF9Cb991d` |
+| `QsAccountV2Factory` | `0x6428E047b1856A9F74b30E44534a9bb6a59BFc38` |
+
+Deployed on Sepolia, Base Sepolia, OP Sepolia and Arbitrum Sepolia, each an exact match on Sourcify. v1 stays deployed and works as before.
+
+The playground can keep a key on the device: it encrypts the seed with AES-GCM under a key derived from a passkey's PRF output and stores only the ciphertext. Unlocking needs the same passkey. A passkey without PRF support saves nothing.
+
 ## What is tested
 
 - Signatures match upstream's Python reference signer byte for byte (`vectors/`).
@@ -121,6 +151,8 @@ VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
 - The playground signs, checks locally, and reports an unreachable RPC without losing the local result (Playwright).
 - The playground prices a check from each network's own fee contract, and a network that cannot be reached says so while the rest still price (Playwright, mocked RPCs).
 - The account accepts only its key's signature through the real EntryPoint v0.7 bytecode (`handleOps`, in-process EVM): a tampered signature fails with AA24, a good one deploys the account and moves qDEMO.
+- Account v2 through the EntryPoint: a malformed signature fails with AA24, rows rotate, the last admin stays, EIP-1271 takes only the replay-safe hash, recovery waits 3 days and can be cancelled, signature 340,001 is refused, `migrate` upgrades, and the PACE storage layout and interface id match.
+- The passkey vault saves, survives a reload and unlocks; a tampered record, Forget and a passkey without PRF are each handled (Playwright, virtual authenticator).
 - The playground's operation is signed over its own `userOpHash` on Base Sepolia, a second send skips deployment, and refusals, bundler errors and an unreachable Pimlico are each shown (Playwright, mocked Pimlico).
 
 ## Status, plainly
@@ -128,7 +160,7 @@ VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
 - EIP-8141 (Frames) now specifies this same set: 36-byte keys, 5,646-byte signatures, `ethereum/lean-sphincs` at `e03316d`. It is a draft, so which set Ethereum ships is still open.
 - Upstream is weighing a 20-byte-hash set ([PR #90](https://github.com/ethereum/lean-sphincs/pull/90): 6,772-byte signatures, 40-byte keys and messages). If it lands, keys, signatures, the verifier and the account change, and this repo moves to it as a new version.
 - The deployed verifier is upstream's code at `1758c48`, the bytecode `lean-sphincs-audit` formally verifies. Upstream has since made it reject a bad digit sum before its hash chains ([#67](https://github.com/ethereum/lean-sphincs/pull/67)), so no input costs more than 82,952 gas. Which signatures pass is unchanged. On the deployed code, a crafted invalid signature can cost more than 82,988 to reject (93,864 in upstream's test); only its sender pays for that.
-- No key is stored. The playground holds keys in a Web Worker's memory for the life of the tab.
+- The playground holds keys in a Web Worker's memory for the life of the tab, unless you keep one on the device, encrypted with your passkey. Nothing is sent.
 
 ## Develop
 

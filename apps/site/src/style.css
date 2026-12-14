@@ -95,7 +95,7 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .seed { align-self: stretch; font-size: var(--text-sm); color: var(--color-muted); }
 .seed summary { cursor: pointer; color: var(--color-ink-2); }
 .seed summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.seed[open] { display: grid; gap: var(--space-sm); }
+.seed__body { display: grid; gap: var(--space-sm); justify-items: start; }
 .seed:not([open]) > :not(summary) { display: none; }
 .seed[open] summary { margin-bottom: var(--space-2xs); }
 
@@ -145,7 +145,8 @@ a:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .account__result { justify-self: stretch; margin-top: var(--space-xs); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
 .account__result a { color: var(--color-ink); text-decoration-color: var(--color-rule-2); overflow-wrap: anywhere; }
 .account__note { margin-top: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); max-width: 52ch; }
-.seed .field-row { justify-self: stretch; }
+.seed .field-row { justify-self: stretch; flex-wrap: wrap; }
+.seed .field-row .input { flex: 1 1 20ch; min-width: 0; }
 
 /* Against ECDSA: a diff */
 .diff { padding-block: var(--section-gap); }

@@ -11,6 +11,7 @@
     "@ethereumjs/evm": "^10.1.3",
     "@ethereumjs/util": "^10.1.3",
     "@noble/hashes": "^2.5.0",
+    "@openzeppelin/contracts": "5.6.1",
     "solc": "0.8.39",
     "solc08_33": "npm:solc@0.8.33",
     "viem": "^2.58.10",
