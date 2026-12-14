@@ -1,6 +1,6 @@
 {
   "name": "@hypertree/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "exports": "./src/index.ts",
   "imports": { "@noble/hashes/": "npm:/@noble/hashes@^2.5.0/" },
