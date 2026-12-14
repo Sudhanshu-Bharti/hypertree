@@ -28,6 +28,6 @@ Signing is the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs) R
 
 `messageFromText(text)` is this project's rule, not a standard: `SHAKE256("quantum-sign:v1:" || utf8(text), 36)`.
 
-Source, tests, the verifier's audit provenance and a live playground: [github.com/Sudhanshu-Bharti/quantum-sign](https://github.com/Sudhanshu-Bharti/quantum-sign).
+Source, tests, the verifier's audit provenance and a live playground: [github.com/Sudhanshu-Bharti/hypertree](https://github.com/Sudhanshu-Bharti/hypertree).
 
 MIT or Apache-2.0, at your option.

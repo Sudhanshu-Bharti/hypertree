@@ -1,6 +1,6 @@
 # Hypertree
 
-leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnets, and a playground that runs both in your browser: **[quantum-sign.pages.dev](https://quantum-sign.pages.dev)**.
+leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnets, and a playground that runs both in your browser: **[hypertree.pages.dev](https://hypertree.pages.dev)**.
 
 > leanSPHINCS · ethereum/lean-sphincs @ 1758c48 · 5,646 B signatures · 36 B keys · under upstream audit · testnet only
 
@@ -23,6 +23,8 @@ The scheme is under upstream audit. Use it on testnets, not for funds.
 ```sh
 npx jsr add @hypertree/core
 ```
+
+It is on [JSR](https://jsr.io/@hypertree/core), which works from npm projects. Plain npm can also install the tarball attached to each [GitHub release](https://github.com/Sudhanshu-Bharti/hypertree/releases): `npm i <its URL>`.
 
 ```ts
 import { generateKey, messageFromText, verify } from '@hypertree/core';

@@ -1,14 +1,15 @@
 name: publish
 
 # Publishes @hypertree/core to JSR when a version tag is pushed, e.g. `git tag v0.1.0 && git push origin v0.1.0`.
+# It also attaches an npm tarball to a GitHub Release, so `npm i <its URL>` works without the npm registry.
 # The tag must match the version in packages/core/jsr.json. JSR authenticates this repo through OIDC: no secrets.
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: read
-  id-token: write
+  contents: write # the GitHub Release
+  id-token: write # JSR's OIDC login
 
 jobs:
   publish:
@@ -32,3 +33,9 @@ jobs:
       - run: pnpm --filter @hypertree/core test
       - run: npx --yes jsr publish
         working-directory: packages/core
+      - name: npm tarball on a GitHub Release
+        run: |
+          (cd packages/core && pnpm pack --pack-destination ../..)
+          gh release create "$GITHUB_REF_NAME" hypertree-core-*.tgz --title "$GITHUB_REF_NAME" --notes "JSR: npx jsr add @hypertree/core. npm without the registry: npm i https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$(ls hypertree-core-*.tgz)"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -5,7 +5,7 @@
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sudhanshu-Bharti/quantum-sign.git",
+    "url": "git+https://github.com/Sudhanshu-Bharti/hypertree.git",
     "directory": "packages/core"
   },
   "keywords": [
