@@ -30,6 +30,7 @@ jobs:
       - name: Tag matches jsr.json
         run: test "v$(node -p "require('./packages/core/jsr.json').version")" = "$GITHUB_REF_NAME"
       - run: pnpm build:wasm # the WASM is built, not committed
+      - run: pnpm --filter @hypertree/core build
       - run: pnpm --filter @hypertree/core test
       - run: npx --yes jsr publish
         working-directory: packages/core
