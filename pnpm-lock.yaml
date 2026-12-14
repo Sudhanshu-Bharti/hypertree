@@ -38,7 +38,7 @@ importers:
 
   apps/site:
     dependencies:
-      '@quantum-sign/core':
+      '@hypertree/core':
         specifier: workspace:*
         version: link:../../packages/core
       viem:

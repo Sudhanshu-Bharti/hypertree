@@ -9,6 +9,6 @@ test('concurrent first calls share one WASM load and all succeed', async () => {
   expect(b.publicKey).toHaveLength(36);
   expect(ok).toBe(false);
   // count only our module's loads: Node's own fetch instantiates its llhttp WASM through the same API
-  const ours = instantiate.mock.calls.filter(([, imports]) => imports && './quantum_sign_wasm_bg.js' in imports);
+  const ours = instantiate.mock.calls.filter(([, imports]) => imports && './hypertree_wasm_bg.js' in imports);
   expect(ours).toHaveLength(1);
 });

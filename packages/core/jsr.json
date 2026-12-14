@@ -1,0 +1,11 @@
+{
+  "name": "@hypertree/core",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "exports": "./src/index.ts",
+  "imports": { "@noble/hashes/": "npm:/@noble/hashes@^2.5.0/" },
+  "publish": {
+    "include": ["src/**/*.ts", "wasm/hypertree_wasm.js", "wasm/hypertree_wasm.d.ts", "wasm/hypertree_wasm_bg.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
+    "exclude": ["!wasm/hypertree_wasm.js", "!wasm/hypertree_wasm.d.ts", "!wasm/hypertree_wasm_bg.wasm"]
+  }
+}

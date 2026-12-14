@@ -1,6 +1,6 @@
 // Owns the key: key generation (~300 ms) and signing run here so the page never freezes. The seed stays in this worker
 // and leaves it only when the visitor asks to see it.
-import { generateKey, messageFromText, type Key } from '@quantum-sign/core';
+import { generateKey, messageFromText, type Key } from '@hypertree/core';
 
 export type Request = { id: number } & (
   | { type: 'keygen' }

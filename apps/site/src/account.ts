@@ -3,7 +3,7 @@
 // its paymaster pays the gas.
 import { concat, createPublicClient, decodeErrorResult, defineChain, encodeFunctionData, HttpRequestError, http, isAddress, parseAbi, TimeoutError, toHex, type Hex } from 'viem';
 import { createBundlerClient, createPaymasterClient, entryPoint07Abi, getUserOperationHash, toSmartAccount } from 'viem/account-abstraction';
-import { ACCOUNT_ADDRESSES, ACCOUNT_V2, ACCOUNT_V2_GAS, ENTRYPOINT_V07, k1Row, leanSphincsRow, v2Message, v2Signature, type ActorRow } from '@quantum-sign/core';
+import { ACCOUNT_ADDRESSES, ACCOUNT_V2, ACCOUNT_V2_GAS, ENTRYPOINT_V07, k1Row, leanSphincsRow, v2Message, v2Signature, type ActorRow } from '@hypertree/core';
 import { baseMainnetUsd } from './price';
 
 const baseSepolia = defineChain({

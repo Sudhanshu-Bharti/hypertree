@@ -39,7 +39,7 @@ const runtimeHex = bytesToHex(runtime);
 
 async function checkWithSignature() {
   const core = await import('../../packages/core/dist/index.js').catch(() => {
-    throw new Error('packages/core is not built: run pnpm build:wasm && pnpm --filter @quantum-sign/core build');
+    throw new Error('packages/core is not built: run pnpm build:wasm && pnpm --filter @hypertree/core build');
   });
   const key = await core.generateKey();
   const m = core.messageFromText(`deploy check ${new Date().toISOString()}`);

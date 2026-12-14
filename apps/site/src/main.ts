@@ -1,4 +1,4 @@
-import { verify, verifierCalldata } from '@quantum-sign/core';
+import { verify, verifierCalldata } from '@hypertree/core';
 import { NETWORKS, onchainVerify, type ChainId, type OnchainResult } from './chain';
 import { mountAccount } from './account';
 import { mountMap } from './map';

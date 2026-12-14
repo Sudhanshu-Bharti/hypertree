@@ -1,7 +1,7 @@
 // What one signature check costs right now, read live from Ethereum mainnet and three rollups. Read-only calls: no
 // wallet, nothing sent but the calldata's size or bytes to each network's own fee contract.
 import { createPublicClient, http, parseAbi } from 'viem';
-import { VERIFIER_ADDRESSES } from '@quantum-sign/core';
+import { VERIFIER_ADDRESSES } from '@hypertree/core';
 
 // Gas for an Ethereum transaction that carries one signature and checks it, measured against the audited verifier:
 // the check runs ~81,800 gas, and EIP-7623's calldata floor for 5,860 bytes sets the total. Rollups run the same EVM,

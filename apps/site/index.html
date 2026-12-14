@@ -3,19 +3,19 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>quantum-sign: try Ethereum’s post-quantum signature in your browser</title>
+    <title>Hypertree: try Ethereum’s post-quantum signature in your browser</title>
     <meta name="description" content="Make a leanSPHINCS key, sign a message and check it in your browser and against a verifier contract on four testnets, with the live cost of one check on Ethereum and three rollups. Plus an npm package to do the same in your app.">
     <meta name="theme-color" content="#111418">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="quantum-sign: try Ethereum’s post-quantum signature">
+    <meta property="og:title" content="Hypertree: try Ethereum’s post-quantum signature">
     <meta property="og:description" content="leanSPHINCS in your browser: make a key, sign, and check it here and on chain. 5,646 bytes a signature.">
-    <meta property="og:url" content="https://quantum-sign.pages.dev/">
-    <meta property="og:image" content="https://quantum-sign.pages.dev/og.png">
+    <meta property="og:url" content="https://hypertree.pages.dev/">
+    <meta property="og:image" content="https://hypertree.pages.dev/og.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="The quantum-sign playground: a 36-byte public key, a 5,646-byte signature of gm, checked valid.">
+    <meta property="og:image:alt" content="The Hypertree playground: a 36-byte public key, a 5,646-byte signature of gm, checked valid.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="canonical" href="https://quantum-sign.pages.dev/">
+    <link rel="canonical" href="https://hypertree.pages.dev/">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,10 +30,10 @@
           <a href="#onchain">On chain</a>
           <a href="#account">Account</a>
         </nav>
-        <a class="wordmark" href="/" aria-label="quantum-sign, home">quantum-sign</a>
+        <a class="wordmark" href="/" aria-label="hypertree, home">hypertree</a>
         <nav class="masthead__links masthead__links--end" aria-label="Elsewhere">
           <a href="#install">Install</a>
-          <a href="https://github.com/Sudhanshu-Bharti/quantum-sign">GitHub</a>
+          <a href="https://github.com/Sudhanshu-Bharti/hypertree">GitHub</a>
         </nav>
       </div>
     </header>
@@ -46,7 +46,7 @@
             <p class="lead">leanSPHINCS: a hash-based candidate for signing transactions once quantum computers break ECDSA.</p>
             <div class="actions">
               <button class="btn btn--primary" type="button" data-action="focus-message">Sign your own</button>
-              <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><span class="visually-hidden">Copy </span><code>npm i @quantum-sign/core</code></button>
+              <button class="btn btn--code" type="button" data-copy="npx jsr add @hypertree/core"><span class="visually-hidden">Copy </span><code>npx jsr add @hypertree/core</code></button>
             </div>
           </div>
 
@@ -244,11 +244,11 @@
           <div>
             <h2 id="install-head">Use it from npm</h2>
             <p class="install__lead">The same code as this page, for browsers and Node 22.</p>
-            <button class="btn btn--code" type="button" data-copy="npm i @quantum-sign/core"><span class="visually-hidden">Copy </span><code>npm i @quantum-sign/core</code></button>
+            <button class="btn btn--code" type="button" data-copy="npx jsr add @hypertree/core"><span class="visually-hidden">Copy </span><code>npx jsr add @hypertree/core</code></button>
           </div>
           <pre class="code"><code>import {
   generateKey, messageFromText, verify,
-} from '@quantum-sign/core';
+} from '@hypertree/core';
 
 const key = await generateKey();
 const message = messageFromText('gm');
@@ -268,10 +268,10 @@ const ok = await verify(
 
     <footer class="footer">
       <div class="container">
-        <p class="footer__mark">quantum-sign</p>
+        <p class="footer__mark">hypertree</p>
         <nav class="footer__links" aria-label="Sources">
-          <a href="https://github.com/Sudhanshu-Bharti/quantum-sign">GitHub</a>
-          <a href="https://www.npmjs.com/package/@quantum-sign/core">npm</a>
+          <a href="https://github.com/Sudhanshu-Bharti/hypertree">GitHub</a>
+          <a href="https://jsr.io/@hypertree/core">JSR</a>
           <a href="https://github.com/ethereum/lean-sphincs">ethereum/lean-sphincs</a>
           <a href="https://github.com/lfglabs-dev/lean-sphincs-audit">lean-sphincs-audit</a>
           <a href="https://github.com/symbolicsoft/leansphincs-rs">leansphincs-rs</a>

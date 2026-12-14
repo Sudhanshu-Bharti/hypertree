@@ -70,8 +70,8 @@ export async function save(seed: Uint8Array, publicKey: Uint8Array): Promise<voi
   if (read()) throw new Error('a key is already kept on this device');
   const cred = (await navigator.credentials.create({
     publicKey: {
-      rp: { name: 'quantum-sign' },
-      user: { id: random(16), name: 'quantum-sign key', displayName: 'quantum-sign key' },
+      rp: { name: 'Hypertree' },
+      user: { id: random(16), name: 'Hypertree key', displayName: 'Hypertree key' },
       challenge: random(32),
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },

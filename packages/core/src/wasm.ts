@@ -1,6 +1,6 @@
-import init, * as wasm from '../wasm/quantum_sign_wasm.js';
+import init, * as wasm from '../wasm/hypertree_wasm.js';
 
-const url = new URL('../wasm/quantum_sign_wasm_bg.wasm', import.meta.url);
+const url = new URL('../wasm/hypertree_wasm_bg.wasm', import.meta.url);
 let loading: Promise<typeof wasm> | undefined;
 
 /** Loads the WASM module once; concurrent callers share the same promise, and a failed load is retried next call. */

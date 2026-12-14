@@ -1,6 +1,6 @@
 // The post-quantum account section, with Pimlico (bundler + paymaster), Base Sepolia and the price sources mocked.
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { ACCOUNT_V2, ACCOUNT_V2_GAS, actorId, generateKey, v2Message, verify } from '@quantum-sign/core';
+import { ACCOUNT_V2, ACCOUNT_V2_GAS, actorId, generateKey, v2Message, verify } from '@hypertree/core';
 import { encodeErrorResult, hexToBytes, parseAbi } from 'viem';
 import { formatUserOperation, getUserOperationHash } from 'viem/account-abstraction';
 
