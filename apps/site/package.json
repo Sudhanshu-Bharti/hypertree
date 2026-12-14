@@ -1,5 +1,5 @@
 {
-  "name": "@quantum-sign/site",
+  "name": "@hypertree/site",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@quantum-sign/core": "workspace:*",
+    "@hypertree/core": "workspace:*",
     "viem": "^2.58.10"
   },
   "devDependencies": {

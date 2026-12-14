@@ -1,5 +1,5 @@
 import { createPublicClient, http } from 'viem';
-import { VERIFIER_ADDRESSES } from '@quantum-sign/core';
+import { VERIFIER_ADDRESSES } from '@hypertree/core';
 
 export const NETWORKS = {
   11155111: { name: 'Sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com' },

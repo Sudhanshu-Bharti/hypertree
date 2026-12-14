@@ -1,15 +1,15 @@
-# @quantum-sign/core
+# @hypertree/core
 
 leanSPHINCS post-quantum signatures for JavaScript, following [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at commit `1758c48`: 5,646-byte signatures, 36-byte public keys, up to 340,000 signing requests per key (repeated and failed ones count too). Upstream's specification is unchanged from that commit through its `main` of 13 December 2026, and EIP-8141 now specifies the same set.
 
 The scheme is under upstream audit. Use it on testnets, not for funds.
 
 ```sh
-npm i @quantum-sign/core
+npx jsr add @hypertree/core
 ```
 
 ```ts
-import { generateKey, messageFromText, verify, verifierCalldata, VERIFIER_ADDRESSES } from '@quantum-sign/core';
+import { generateKey, messageFromText, verify, verifierCalldata, VERIFIER_ADDRESSES } from '@hypertree/core';
 
 const key = await generateKey();          // or generateKey(seed32)
 const message = messageFromText('gm');    // 36 bytes

@@ -1,4 +1,4 @@
-# quantum-sign
+# Hypertree
 
 leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnets, and a playground that runs both in your browser: **[quantum-sign.pages.dev](https://quantum-sign.pages.dev)**.
 
@@ -18,14 +18,14 @@ leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantu
 
 The scheme is under upstream audit. Use it on testnets, not for funds.
 
-## `@quantum-sign/core`
+## `@hypertree/core`
 
 ```sh
-npm i @quantum-sign/core
+npx jsr add @hypertree/core
 ```
 
 ```ts
-import { generateKey, messageFromText, verify } from '@quantum-sign/core';
+import { generateKey, messageFromText, verify } from '@hypertree/core';
 
 const key = await generateKey();          // or generateKey(seed32)
 const message = messageFromText('gm');    // 36 bytes
@@ -44,7 +44,7 @@ Signing runs the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs)
 ```ts
 import { createPublicClient, http } from 'viem';
 import { sepolia } from 'viem/chains';
-import { verifierCalldata, VERIFIER_ADDRESSES } from '@quantum-sign/core';
+import { verifierCalldata, VERIFIER_ADDRESSES } from '@hypertree/core';
 
 const client = createPublicClient({ chain: sepolia, transport: http() });
 const { data } = await client.call({
@@ -85,7 +85,7 @@ The check itself runs about 81,800 gas. A transaction also pays for its calldata
 What the key signs is 36 bytes: the EntryPoint's `userOpHash`, then the tag `QSA1`.
 
 ```ts
-import { userOpMessage } from '@quantum-sign/core';
+import { userOpMessage } from '@hypertree/core';
 
 const signature = key.sign(userOpMessage(userOpHash)); // 5,646 bytes, goes in userOp.signature
 ```
@@ -125,7 +125,7 @@ VITE_PIMLICO_POLICY_ID=...  # optional: a Pimlico sponsorship policy
 - **Upgrades.** `migrate`, called by the account itself, moves it to a new implementation, so a change of parameter set doesn't strand an account.
 
 ```ts
-import { leanSphincsRow, v2Message, v2Signature, ACCOUNT_V2_GAS } from '@quantum-sign/core';
+import { leanSphincsRow, v2Message, v2Signature, ACCOUNT_V2_GAS } from '@hypertree/core';
 
 const rows = [leanSphincsRow(publicKey)];                          // createAccount(rows, salt)
 const signature = v2Signature(publicKey, key.sign(v2Message(userOpHash)));
@@ -169,9 +169,9 @@ Needs Node 22, pnpm 11, Rust with the `wasm32-unknown-unknown` target.
 ```sh
 pnpm install
 pnpm build:wasm
-pnpm --filter @quantum-sign/core build
+pnpm --filter @hypertree/core build
 pnpm test
-pnpm --filter @quantum-sign/site dev
+pnpm --filter @hypertree/site dev
 ```
 
 ## Licence

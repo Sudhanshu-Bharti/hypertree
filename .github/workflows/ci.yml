@@ -29,12 +29,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:wasm
       - run: cargo test --manifest-path crates/wasm/Cargo.toml
-      - run: pnpm --filter @quantum-sign/core build
-      - run: pnpm --filter @quantum-sign/site build
+      - run: pnpm --filter @hypertree/core build
+      - run: pnpm --filter @hypertree/site build
         env: # baked into the page; without them the site still builds and sending is off
           VITE_PIMLICO_API_KEY: ${{ secrets.VITE_PIMLICO_API_KEY }}
           VITE_PIMLICO_POLICY_ID: ${{ secrets.VITE_PIMLICO_POLICY_ID }}
-      - run: pnpm --filter @quantum-sign/site exec playwright install --with-deps chromium
+      - run: pnpm --filter @hypertree/site exec playwright install --with-deps chromium
       # core: upstream vectors, audited-bytecode reproduction, EVM verification; site: Playwright e2e
       - run: pnpm -r test
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'

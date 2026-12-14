@@ -1,5 +1,5 @@
 {
-  "name": "@quantum-sign/core",
+  "name": "@hypertree/core",
   "version": "0.1.0",
   "description": "leanSPHINCS post-quantum signatures for JavaScript (ethereum/lean-sphincs @ 1758c48): keys, signing, verification, EVM verifier calldata.",
   "license": "MIT OR Apache-2.0",

@@ -1,0 +1,34 @@
+name: publish
+
+# Publishes @hypertree/core to JSR when a version tag is pushed, e.g. `git tag v0.1.0 && git push origin v0.1.0`.
+# The tag must match the version in packages/core/jsr.json. JSR authenticates this repo through OIDC: no secrets.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: pnpm install --frozen-lockfile
+      - name: Tag matches jsr.json
+        run: test "v$(node -p "require('./packages/core/jsr.json').version")" = "$GITHUB_REF_NAME"
+      - run: pnpm build:wasm # the WASM is built, not committed
+      - run: pnpm --filter @hypertree/core test
+      - run: npx --yes jsr publish
+        working-directory: packages/core
