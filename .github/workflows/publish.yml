@@ -1,15 +1,16 @@
 name: publish
 
-# Publishes @hypertree/core to JSR when a version tag is pushed, e.g. `git tag v0.1.0 && git push origin v0.1.0`.
-# It also attaches an npm tarball to a GitHub Release, so `npm i <its URL>` works without the npm registry.
-# The tag must match the version in packages/core/jsr.json. JSR authenticates this repo through OIDC: no secrets.
+# Publishes @hypertree/core to JSR and npm when a version tag is pushed, e.g. `git tag v0.1.0 && git push origin v0.1.0`.
+# It also attaches the npm tarball to a GitHub Release.
+# The tag must match the version in packages/core/jsr.json and package.json. JSR authenticates this repo through OIDC.
+# npm does too once this workflow is a trusted publisher of the package; until then it needs the NPM_TOKEN secret.
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: write # the GitHub Release
-  id-token: write # JSR's OIDC login
+  id-token: write # OIDC login to JSR and npm
 
 jobs:
   publish:
@@ -27,16 +28,29 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - run: pnpm install --frozen-lockfile
-      - name: Tag matches jsr.json
-        run: test "v$(node -p "require('./packages/core/jsr.json').version")" = "$GITHUB_REF_NAME"
+      - name: Tag matches jsr.json and package.json
+        run: |
+          test "v$(node -p "require('./packages/core/jsr.json').version")" = "$GITHUB_REF_NAME"
+          test "v$(node -p "require('./packages/core/package.json').version")" = "$GITHUB_REF_NAME"
       - run: pnpm build:wasm # the WASM is built, not committed
       - run: pnpm --filter @hypertree/core build
       - run: pnpm --filter @hypertree/core test
       - run: npx --yes jsr publish
         working-directory: packages/core
+      - run: pnpm pack --pack-destination ../..
+        working-directory: packages/core
+      - name: Publish to npm
+        run: |
+          if npm view "@hypertree/core@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep -q .; then
+            echo "already on npm" # so a failed run can be run again
+            exit 0
+          fi
+          if [ -n "$NPM_TOKEN" ]; then npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"; fi
+          npx --yes npm@11 publish ./hypertree-core-*.tgz --access public --provenance # OIDC needs npm 11.5.1 or later
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: npm tarball on a GitHub Release
         run: |
-          (cd packages/core && pnpm pack --pack-destination ../..)
-          gh release create "$GITHUB_REF_NAME" hypertree-core-*.tgz --title "$GITHUB_REF_NAME" --notes "JSR: npx jsr add @hypertree/core. npm without the registry: npm i https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$(ls hypertree-core-*.tgz)"
+          gh release create "$GITHUB_REF_NAME" hypertree-core-*.tgz --title "$GITHUB_REF_NAME" --notes "npm: npm i @hypertree/core. JSR: npx jsr add @hypertree/core."
         env:
           GH_TOKEN: ${{ github.token }}
