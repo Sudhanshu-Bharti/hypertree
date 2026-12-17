@@ -28,6 +28,11 @@ Signing is the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs) R
 
 `messageFromText(text)` is this project's rule, not a standard: `SHAKE256("quantum-sign:v1:" || utf8(text), 36)`.
 
+For native EIP-8141 proof frames, see the repository's
+[version-pinned encoding example and public devnet regression vector](https://github.com/Sudhanshu-Bharti/hypertree/tree/main/packages/core/examples).
+Native proof data differs from `verifierCalldata()`; the example also distinguishes
+the current draft's claim encoding from the older Hegotá devnet transaction format.
+
 Source, tests, the verifier's audit provenance and a live playground: [github.com/Sudhanshu-Bharti/hypertree](https://github.com/Sudhanshu-Bharti/hypertree).
 
 MIT or Apache-2.0, at your option.
