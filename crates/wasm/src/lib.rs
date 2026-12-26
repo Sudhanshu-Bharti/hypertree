@@ -1,5 +1,5 @@
 //! Browser bindings for leanSPHINCS: the audited set (ethereum/lean-sphincs @ 1758c48: 36 B keys, 36 B messages, 5,646 B
-//! signatures) and sphincs-160 (@ b8baf1b: 40 B keys, 40 B messages, 6,772 B signatures).
+//! signatures) and sphincs-160 (@ 27c690a: 40 B keys, 40 B messages, 6,772 B signatures).
 use leansphincs::{MESSAGE_LEN, Profile, SEED_LEN, SIGNATURE_LEN, SigningKey, VerifyingKey};
 use wasm_bindgen::prelude::*;
 
@@ -42,7 +42,7 @@ pub fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     VerifyingKey::from_bytes(&pk).verify(&m, &sig).is_ok()
 }
 
-/// sphincs-160 (ethereum/lean-sphincs @ b8baf1b): 40 B keys, 40 B messages, 6,772 B signatures, 130,687 signing
+/// sphincs-160 (ethereum/lean-sphincs @ 27c690a): 40 B keys, 40 B messages, 6,772 B signatures, 130,687 signing
 /// requests per Standard-profile key. Not covered by the audit of the default set.
 #[wasm_bindgen]
 pub struct Signer160(leansphincs160::SigningKey);
@@ -145,5 +145,33 @@ mod tests {
         assert!(!verify_160(&pk, &m[..36], &sig));
         assert!(!verify(&pk, &m, &sig));
         assert_eq!(signature_limit_160(), 130_687);
+    }
+
+    fn unhex(s: &str) -> Vec<u8> {
+        (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap_or(0)).collect()
+    }
+
+    fn field<'a>(json: &'a str, name: &str, nth: usize) -> &'a str {
+        let key = format!("\"{name}\": \"");
+        let start = json.match_indices(&key).nth(nth).map_or(0, |(i, _)| i + key.len());
+        &json[start..start + json[start..].find('"').unwrap_or(0)]
+    }
+
+    // Upstream's own Python signer (its scheme code is the same at b8baf1b and 27c690a), byte for byte.
+    #[test]
+    fn sphincs_160_matches_upstream_vectors() {
+        let json = include_str!("../../../vectors/upstream-b8baf1b.json");
+        for n in 0..3 {
+            let s = match Signer160::new(&unhex(field(json, "seed", n))) {
+                Ok(s) => s,
+                Err(_) => panic!("a 32-byte seed is accepted"),
+            };
+            assert_eq!(hex(&s.public_key()), field(json, "publicKey", n), "public key {n}");
+            let sig = match s.sign(&unhex(field(json, "message", n))) {
+                Ok(sig) => sig,
+                Err(_) => panic!("a 40-byte message signs"),
+            };
+            assert_eq!(hex(&sig), field(json, "signature", n), "signature {n}");
+        }
     }
 }

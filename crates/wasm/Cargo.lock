@@ -18,8 +18,8 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 name = "hypertree-wasm"
 version = "0.1.0"
 dependencies = [
- "leansphincs",
- "leansphincs160",
+ "leansphincs 0.1.0",
+ "leansphincs 0.2.0",
  "wasm-bindgen",
 ]
 
@@ -33,8 +33,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "leansphincs160"
-version = "0.1.0"
+name = "leansphincs"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "87a60cd251f816ca84c1db5975827b06714e29c0bd3c8b13779c3415a3fb3e59"
 dependencies = [
  "zeroize",
 ]

@@ -24,7 +24,7 @@ const to = VERIFIER_ADDRESSES[11155111];
 key.free();                               // zeroes the seed, frees WASM memory
 ```
 
-Signing is the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs) Rust crate compiled to WebAssembly, with a patched copy for sphincs-160 (about 85 KB for both). Runs in browsers and Node 22.
+Signing is the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs) Rust crate compiled to WebAssembly, 0.1.0 for the default set and 0.2.0 for sphincs-160 (about 83 KB for both). Runs in browsers and Node 22.
 
 `messageFromText(text)` is this project's rule, not a standard: `SHAKE256("quantum-sign:v1:" || utf8(text), 36)`.
 
@@ -32,7 +32,7 @@ Source, tests, the verifier's audit provenance and a live playground: [github.co
 
 MIT or Apache-2.0, at your option.
 
-### sphincs-160 (upstream's new set, unaudited)
+### sphincs-160 (upstream's new set, audit not finished)
 
 ```ts
 import { sphincs160 } from '@hypertree/core';

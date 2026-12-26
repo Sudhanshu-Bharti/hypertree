@@ -22,7 +22,7 @@ test('exports the EntryPoint v0.7 address', () => {
   expect(ENTRYPOINT_V07).toBe('0x0000000071727De22E5E9d8BAf0edAc6f37da032');
 });
 
-test('v2Message is the 32-byte hash followed by four zero bytes (EIP-8141 and PACE)', () => {
+test('v2Message is the 32-byte hash followed by four zero bytes (PACE)', () => {
   const m = v2Message(hex);
   expect(m.length).toBe(36);
   expect([...m.subarray(0, 32)]).toEqual([...hash]);
