@@ -1,9 +1,12 @@
-# EIP-8141 leanSPHINCS interoperability
+# Historical EIP-8141 leanSPHINCS interoperability
 
 The [offline example](./eip8141.ts) is pinned to
 [EIP-8141 revision 17e5043 (17 December 2026)](https://github.com/ethereum/EIPs/blob/17e50434e1fa956e166e6904da52d7d704b8ed87/EIPS/eip-8141.md#protocol-verifiers).
 It uses the default 36-byte public key / 5,646-byte signature profile. It does not
 support `sphincs160`, send transactions, or construct the canonical signing hash.
+The later EIP-8141 profile uses sphincs-160; this historical helper deliberately
+rejects that profile and does not claim compatibility with the latest draft or
+its target-network rules.
 
 ```ts
 import { generateKey, verify } from '../src/index.js';
@@ -48,7 +51,7 @@ The JSON contains no seed or private key. Tests do not use an RPC or rebroadcast
 **This transaction uses an older wire format:**
 `keccak256(publicKey)32 || zero32 || publicKey36 || signature5646` (5,746 bytes).
 Its elided claim is 64 bytes and its proof is 5,682 bytes, including the public key.
-The pinned draft example above instead puts the raw public key in the claim with
+The pinned 17 December draft example above instead puts the raw public key in the claim with
 two length bytes: a 70-byte claim and a 5,646-byte proof. Moving the same signature
 between these envelopes does not authorize a new transaction: the signing preimage changes.
 

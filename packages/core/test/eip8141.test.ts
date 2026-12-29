@@ -17,7 +17,7 @@ const historical: HistoricalTransaction = JSON.parse(readFileSync(
 const quantity = (n: Hex): Hex => BigInt(n) === 0n ? '0x' : toHex(BigInt(n));
 
 // Deliberately historical: hegota-devnet-0's 64-byte hashed-key claim, NOT the
-// length-prefixed raw-key claim in the current EIP. No generic transaction API.
+// length-prefixed raw-key claim in the pinned 17 December draft. No generic transaction API.
 function historicalSignatureHash(tx: HistoricalTransaction): Hex {
   return keccak256(concatHex(['0x06', toRlp([
     quantity(tx.chainId), tx.nonceKeys, quantity(tx.nonce), tx.sender,

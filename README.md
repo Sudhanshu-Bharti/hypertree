@@ -4,7 +4,7 @@ leanSPHINCS signatures for JavaScript, a verifier on Ethereum and rollup testnet
 
 > leanSPHINCS · ethereum/lean-sphincs @ 1758c48 · 5,646 B signatures · 36 B keys · under upstream audit · testnet only
 
-leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantum roadmap. This repo follows the parameter set in [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at commit [`1758c48`](https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19). That set is the one EIP-8141 cites (through `e03316d`, where the specification is unchanged) and the one the audit covers. On 14 December upstream's `main` moved to a larger set, sphincs-160 ([PR #90](https://github.com/ethereum/lean-sphincs/pull/90)); the package offers it too, unaudited, as `sphincs160`. The default set:
+leanSPHINCS is a hash-based signature scheme proposed for Ethereum's post-quantum roadmap. This repo follows the parameter set in [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at commit [`1758c48`](https://github.com/ethereum/lean-sphincs/tree/1758c48e152ca22317b8e680242301505db44a19). That set is the one [lean-sphincs-audit](https://github.com/lfglabs-dev/lean-sphincs-audit) formally verifies and the one the contracts here accept. On 14 December upstream's `main` moved to a larger set, sphincs-160 ([PR #90](https://github.com/ethereum/lean-sphincs/pull/90)), and on 20 December EIP-8141 followed it; the package offers it too, as `sphincs160`. The default set:
 
 | | |
 |---|---|
@@ -37,11 +37,11 @@ await verify(key.publicKey, message, signature); // true
 key.free();                               // zeroes the seed, frees WASM memory
 ```
 
-Signing runs the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs) Rust crate compiled to WebAssembly (about 51 KB). Works in browsers and Node 22.
+Signing runs the [`leansphincs`](https://github.com/symbolicsoft/leansphincs-rs) Rust crate compiled to WebAssembly, 0.1.0 for the default set and 0.2.0 for sphincs-160 (about 83 KB). Works in browsers and Node 22.
 
 `messageFromText(text)` is this project's rule, not a standard: `SHAKE256("quantum-sign:v1:" || utf8(text), 36)`.
 
-### sphincs-160 (upstream's new set, unaudited)
+### sphincs-160 (upstream's new set, audit not finished)
 
 ```ts
 import { sphincs160 } from '@hypertree/core';
@@ -172,9 +172,10 @@ The playground can keep a key on the device: it encrypts the seed with AES-GCM u
 
 ## Status, plainly
 
-- EIP-8141 (Frames) specifies the default set: 36-byte keys, 5,646-byte signatures, `ethereum/lean-sphincs` at `e03316d`. It is a draft, so which set Ethereum ships is still open.
-- Upstream's `main` moved to sphincs-160 on 14 December 2026 ([PR #90](https://github.com/ethereum/lean-sphincs/pull/90), `b8baf1b`): 20-byte hashes, 159-bit security, 6,772-byte signatures, 40-byte keys and messages, and 130,687 signing requests per key. `sphincs160` in the package matches upstream's own signer byte for byte, but the audit does not cover it, no verifier for it is deployed, and the accounts don't accept its keys yet. The default stays the audited set until the audit or EIP-8141 moves.
-- The deployed verifier is upstream's code at `1758c48`, the bytecode `lean-sphincs-audit` formally verifies. Upstream has since made it reject a bad digit sum before its hash chains ([#67](https://github.com/ethereum/lean-sphincs/pull/67)), so no input costs more than 82,952 gas. Which signatures pass is unchanged. On the deployed code, a crafted invalid signature can cost more than 82,988 to reject (93,864 in upstream's test); only its sender pays for that.
+- EIP-8141 (Frames) specifies sphincs-160, not the default set, since 20 December 2026 ([#12932](https://github.com/ethereum/EIPs/pull/12932)): 40-byte keys and messages, 6,772-byte signatures, `ethereum/lean-sphincs` at `27c690a`. It is a draft, so which set Ethereum ships is still open.
+- Upstream's `main` moved to sphincs-160 on 14 December 2026 ([PR #90](https://github.com/ethereum/lean-sphincs/pull/90), `b8baf1b`): 20-byte hashes, 159-bit security, 6,772-byte signatures, 40-byte keys and messages, and 130,687 signing requests per key. `sphincs160` in the package follows `27c690a` and matches upstream's own signer byte for byte. Upstream's audit scope now describes this set, but the audit is not finished, no verifier for it is deployed here, and the accounts don't accept its keys yet. The default stays the old set because the deployed verifier and accounts accept only that one.
+- Upstream replaced its Solidity verifier with one in Geas assembly on 17 December ([#120](https://github.com/ethereum/lean-sphincs/pull/120)). It measures 80,783 to 80,861 gas for a valid sphincs-160 signature and reverts on any calldata that is not the exact 7,108-byte ABI encoding.
+- The deployed verifier is upstream's code at `1758c48`, the bytecode `lean-sphincs-audit` formally verifies. Before moving to sphincs-160, upstream made it reject a bad digit sum before its hash chains ([#67](https://github.com/ethereum/lean-sphincs/pull/67)), so no input costs more than 82,952 gas. Which signatures pass is unchanged. On the deployed code, a crafted invalid signature can cost more than 82,988 to reject (93,864 in upstream's test); only its sender pays for that.
 - The playground holds keys in a Web Worker's memory for the life of the tab, unless you keep one on the device, encrypted with your passkey. Nothing is sent.
 
 ## Develop

@@ -1,4 +1,5 @@
-// The sphincs-160 set (ethereum/lean-sphincs @ b8baf1b) against upstream's own Python signer, byte for byte.
+// The sphincs-160 set (ethereum/lean-sphincs @ 27c690a) against upstream's own Python signer, byte for byte. The vectors
+// were made at b8baf1b; evm/ and formal/Scheme/ are the same in both commits.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { generateKey, messageFromText, sphincs160, verify } from '../src/index.js';
@@ -9,9 +10,9 @@ const VECTORS: { seed: string; publicKey: string; message: string; signature: st
 const bytes = (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex'));
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
 
-test('PARAMS describe the b8baf1b set', () => {
+test('PARAMS describe the 27c690a set', () => {
   expect(sphincs160.PARAMS).toMatchObject({
-    commit: 'b8baf1b',
+    commit: '27c690a',
     seedBytes: 32,
     publicKeyBytes: 40,
     messageBytes: 40,

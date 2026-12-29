@@ -55,7 +55,8 @@ type Hex = `0x${string}`;
 export type ActorRow = { actorId: Hex; config: { authenticator: Hex; scope: number } };
 const hex = (b: Uint8Array): Hex => `0x${bytesToHex(b)}`;
 
-/** The 36-byte message a v2 key signs: the 32-byte hash, then four zero bytes (EIP-8141's and PACE's rule). */
+/** The 36-byte message a v2 key signs: the 32-byte hash, then four zero bytes (PACE's rule; EIP-8141 dropped it when it
+ * moved to 40-byte messages). */
 export function v2Message(hash: Uint8Array | Hex): Uint8Array {
   const m = userOpMessage(hash);
   m.fill(0, 32);

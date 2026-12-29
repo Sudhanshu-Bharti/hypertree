@@ -1,5 +1,5 @@
 // The sphincs-160 set ethereum/lean-sphincs adopted in PR #90: 20-byte hashes, 159-bit security, 6,772-byte signatures.
-// Not covered by the audit of the default set, and no verifier is deployed for it yet.
+// EIP-8141 specifies it since 20 December 2026. Its upstream audit is not finished, and no verifier is deployed for it yet.
 import { shake256 } from '@noble/hashes/sha3.js';
 import { type Key, seedFrom, wrapKey } from './key.js';
 import { load } from './wasm.js';
@@ -8,16 +8,17 @@ export const PARAMS = {
   scheme: 'leanSPHINCS',
   set: 'sphincs-160',
   upstream: 'ethereum/lean-sphincs',
-  commit: 'b8baf1b',
+  commit: '27c690a',
   seedBytes: 32,
   publicKeyBytes: 40,
   messageBytes: 40,
   signatureBytes: 6772,
   /** Standard profile, in signing requests per key: repeated and failed requests count too. */
   signatureLimit: 130_687,
-  /** Upstream's measured worst case for its verifier at `commit`, warm call (+2,500 cold). */
+  /** Upstream's measured worst case for its Solidity verifier at `commit`, warm call (+2,500 cold). The Geas verifier that
+   * replaced it (ethereum/lean-sphincs#120) measures 80,783 to 80,861 for a valid signature. */
   verifyGasMax: 91_330,
-  /** The upstream audit covers the default set (1758c48), not this one. */
+  /** Under upstream audit, not finished. The formally verified bytecode is the default set's (1758c48). */
   audited: false,
 } as const;
 
