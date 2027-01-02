@@ -5,7 +5,7 @@ leanSPHINCS post-quantum signatures for JavaScript, following [ethereum/lean-sph
 The scheme is under upstream audit. Use it on testnets, not for funds.
 
 ```sh
-npx jsr add @hypertree/core
+npm i @hypertree/core     # or: npx jsr add @hypertree/core
 ```
 
 ```ts

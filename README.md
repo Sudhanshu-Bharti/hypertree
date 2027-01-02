@@ -21,10 +21,10 @@ The scheme is under upstream audit. Use it on testnets, not for funds.
 ## `@hypertree/core`
 
 ```sh
-npx jsr add @hypertree/core
+npm i @hypertree/core
 ```
 
-It is on [JSR](https://jsr.io/@hypertree/core), which works from npm projects. Plain npm can also install the tarball attached to each [GitHub release](https://github.com/Sudhanshu-Bharti/hypertree/releases): `npm i <its URL>`.
+It is on [npm](https://www.npmjs.com/package/@hypertree/core) and on [JSR](https://jsr.io/@hypertree/core) (`npx jsr add @hypertree/core`). Each [GitHub release](https://github.com/Sudhanshu-Bharti/hypertree/releases) carries the same tarball as npm.
 
 ```ts
 import { generateKey, messageFromText, verify } from '@hypertree/core';
